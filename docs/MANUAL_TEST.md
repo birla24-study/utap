@@ -1,36 +1,36 @@
-# 0.3.0 手动验收
+# 0.3.0 Manual Acceptance Checklist
 
-最新版本通过 ADB 覆盖安装后，开发者先完成自动检查，再通过 debug 提醒入口让设备播放短提示音并振动。在对话里明确说“需要你测试”。保持现有音量；静音或勿扰下可能听不到。
+After installing the latest build over ADB, the developer finishes automated checks first, then triggers a short chime and vibration on the device through the debug reminder entry point. Chat clearly states **"needs your testing"**. Existing volume is preserved; sound may not be audible when muted or in Do Not Disturb.
 
-## 建议先测 Bilibili（约 3 分钟）
-1. 确认抓包已停止（若正在运行请先停止），点应用选择框，搜索 `bilibili`，选中后开始。应显示 `com.bilibili.app.in`，等待“正在捕获”。
-2. 若 Bilibili 原本在后台，先从最近任务关闭后重新打开，建立新连接；然后下拉刷新、点开一个视频，再回到 NetGuard。列表应显示 bilibili 图标和名字，并出现 HTTP/2 请求；其他应用的流量不应出现。
-3. 搜索 `grpc.biliapi.net` 或 `api.bilibili.com`，点一条有 200 状态的记录。请求与响应应在同一条记录的两个页签中；HTTP/2 信息页应有连接 ID、stream 和结束状态。
-4. 响应页切换“预览 / 文本 / Hex / Base64”，试一下查找、复制和“用工具解析”。JSON 自动缩进，gzip 自动解压；gRPC 显示消息及 Protobuf 字段编号，不会猜业务字段名。
-5. 返回列表，暂停显示，继续操作 Bilibili。列表暂停时保持不动，恢复后出现新记录。眼睛按钮展开/收起每条记录的摘要预览。
-6. 停止抓包后换成其他应用。选择框运行中不可切换；停止不会删除记录。清空记录和导出 JSON 应可使用。
+## Recommended First Test: Bilibili (~3 minutes)
+1. Confirm capture is stopped (stop it first if running). Tap the app selector, search `bilibili`, select it, and start capture. It should display `com.bilibili.app.in` and wait until status reaches **Capturing**.
+2. If Bilibili was already in the background, swipe it away from Recents and reopen it to establish fresh connections; then pull to refresh, open a video, and return to the capture app. The list should show the bilibili icon and name with HTTP/2 requests; traffic from other apps should not appear.
+3. Search `grpc.biliapi.net` or `api.bilibili.com`, and tap a record with status 200. Request and response should appear in two tabs of the same record; the HTTP/2 info tab should show connection ID, stream, and end state.
+4. On the Response tab, switch between **Preview / Text / Hex / Base64**, try Find, Copy, and **Use in tools**. JSON auto-indents and gzip auto-decompresses; gRPC shows messages and Protobuf field numbers without guessing business field names.
+5. Return to the list, pause display, and keep using Bilibili. The list should stay frozen while paused and catch up with new records when resumed. The eye button toggles inline summary previews on each row.
+6. Stop capture and switch to another app. The selector should be locked while running; stopping does not clear records. Clear Records and Export JSON should work.
 
-## 工具页（约 1 分钟）
-- JSON 格式化：输入 `{"ok":true,"items":[1,2]}`，应缩进显示。
-- URL 解码：输入 `q=%E4%BD%A0%E5%A5%BD&x=a%2Bb`，应能读到中文及加号。
-- Base64 编码再解码：输入“测试”，编码后点“结果作为输入”，切解码，应还原“测试”。
-- 错误输入应显示错误原因，不闪退；结果可选择和复制。
+## Tools Tab (~1 minute)
+- JSON format: enter `{"ok":true,"items":[1,2]}`; output should be indented.
+- URL decode: enter `q=%E4%BD%A0%E5%A5%BD&x=a%2Bb`; output should decode to `你好` and a `+` sign.
+- Base64 encode then decode: enter `test`, encode it, tap **Use output as input**, switch to decode; output should return `test`.
+- Invalid input should show an error reason without crashing; output should be selectable and copyable.
 
-## 遇到问题请反馈
-- 是哪个应用、哪个操作；列表有无记录，状态是什么。
-- 具体哪条接口、哪个页签不对（可只提供域名和去掉查询参数的路径）。
-- 如出现“历史压缩上下文缺失”，先开始抓包再重新打开目标应用，对比是否恢复。
-- 不需要发送 Cookie、Authorization、access_key 或完整私人报文。
+## What to Report on Issues
+- Which app and action triggered the issue; whether the list had records and what status was shown.
+- Which endpoint and tab looked wrong (you may provide only the domain and path without query parameters).
+- If "historical compression context missing" appears, start capture before reopening the target app and compare whether it recovers.
+- Do not send Cookies, `Authorization`, `access_key`, or full private payloads.
 
-当前尚未承诺：QUIC / HTTP/3、隐藏 SSL 符号的静态库、独立隔离 UID、长报文无截断，以及当前小米系统锁屏后的连续接收。
+Not currently promised: QUIC / HTTP/3, static libraries with hidden SSL symbols, separate isolated UIDs, untruncated long payloads, or continuous reception while locked on the current Xiaomi system.
 
 
-# 0.4.0 新增功能待验收
+# 0.4.0 New Features Pending Acceptance
 
-1. 抓取 Bilibili 后打开“域名”，观察域名计数，多选或排除域名；添加 `bilibili.com` 并勾选“包含子域名”，确认不会匹配伪后缀域名。
-2. 在“筛选”里组合 JSON / gRPC、2xx / 4xx、GET / POST；切换导航和旋转后检查条件保留，导出应只含匹配记录。
-3. JSON 展开 / 折叠树，图片检查实际显示，XML 检查缩进；HTML / SVG 点“离线渲染”，确认外部资源不加载。
-4. 查看查询参数、重复表单字段、Multipart 文件信息、JSON Lines / SSE；手动指定查看类型，再回到自动识别。
-5. 详情页点域名操作，验证“只看此域名”和“排除此域名”返回列表后立即生效。
+1. After capturing Bilibili, open **Domains**, check domain counts, and multi-select or exclude domains; add `bilibili.com` with **Include subdomains** checked and confirm it does not match spoofed suffix domains.
+2. Under **Filter**, combine JSON / gRPC, 2xx / 4xx, and GET / POST; switch tabs and rotate the screen to confirm criteria persist, and verify export contains only matching records.
+3. Expand/collapse the JSON tree, verify images render properly, verify XML indentation; tap **Offline render** for HTML / SVG and confirm external resources do not load.
+4. Inspect query parameters, repeated form fields, Multipart file metadata, and JSON Lines / SSE; manually override the viewer type, then switch back to auto-detect.
+5. From the detail page, test **Only this domain** and **Exclude this domain** and confirm they take effect immediately upon returning to the list.
 
-完成自动检查和上述真机验收后，才按 AGENTS.md 触发手机提示音邀请用户测试。
+Only trigger the phone chime and invite user testing after automated checks and the device checks above pass, per `AGENTS.md`.

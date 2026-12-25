@@ -6,106 +6,106 @@
   <img alt="Android 9+ arm64 Root" src="https://img.shields.io/badge/Android-9%2B%20%C2%B7%20arm64%20%C2%B7%20Root-2463D4">
 </p>
 
-**Android 原生 Root eBPF 免证书 TLS 抓包工具**（uprobe + Tap）。
+**Native Android Root eBPF Certificate-Free TLS Packet Capture Tool** (uprobe + Tap).
 
-无需安装系统 CA 证书、不占用 VPN 槽位（不与代理软件冲突）、不向目标进程注入 Frida，在手机端直接捕获应用 TLS 明文流量，完成筛选、解码、编辑重发，并支持一键联动电脑浏览器大屏分析。
-
----
-
-## 解决什么问题
-
-在现代 Android 环境下调试或分析应用网络请求，传统抓包方式通常会遇到三个痛点：
-
-* **代理 / VPN 模式（Charles / Reqable / PCAPdroid）**：需要安装系统 CA 证书，遇到 SSL Pinning / 双向认证容易失败，且占用 Android VPN 槽位，与代理工具冲突。
-* **进程注入模式（Frida）**：需要向目标 App 注入动态库，容易触发反调试或风控闪退，且以命令行为主。
-* **纯命令行 eBPF 工具（eCapture CLI）**：免证书能力很强，但在手机端需要手敲命令、找 `.so` 路径、做 `adb forward`，缺少顺手的移动端交互。
-
-**uTap** 将 **eBPF 旁路采集** 与 **移动端原生抓包体验 + 电脑大屏协同** 结合在一起：选定 App、点击开始即可抓包，既保留无侵入免证书的优势，又有接近 Reqable / DevTools 的日常使用体验。
+Capture plaintext TLS traffic directly on your phone without installing a system CA certificate, occupying the VPN slot (no conflicts with proxy apps), or injecting Frida into target processes. Filter, decode, edit and replay requests, and inspect everything live on a desktop browser.
 
 ---
 
-## 核心功能
+## What Problem It Solves
 
-### 采集与目标控制
-* **按应用 UID 精准过滤**：展示本机已安装应用（真实图标、名称、包名），按 UID 同时覆盖目标应用的主进程和子进程；在应用列表受限的 ROM 上自动通过 Root 包清单兜底。
-* **一键冷重启目标应用**：开始抓包就绪后自动（或在运行中手动一键）冷重启目标应用，重新建立 TLS 连接，避免中途开始导致 HTTP/2 HPACK 动态表不完整。
-* **实时挂载状态可见**：展示当前已成功挂载的 TLS 动态库清单、抓包时长、实时吞吐率；通知栏同步展示捕获条数并支持快捷清空与停止。
+Debugging or analyzing network requests on modern Android usually hits three pain points:
 
-### 协议重组与正文预览
-* **HTTP/2 & HTTP/1.1 重组**：按 `PID + SSL* + 生命周期` 隔离连接、按方向维护 HPACK 动态表并按 `stream` 关联请求与响应；支持 HTTP/1 分片头、chunked 编码与真实耗时 `durationMs` 统计。
-* **多类型解码与预览**：单方向正文保留上限 **512 KB**，支持 **gzip / deflate / Brotli** 自动解压（上限 **1 MB**）；支持 JSON 可折叠树（一键展开 2 层、点击叶子复制值）、XML 缩进、图片、表单、Multipart、JSON Lines、SSE、gRPC 与无 schema Protobuf 字段预览，以及禁用 JS 与外网访问的 HTML / SVG 离线渲染。
-* **本地编解码工具箱**：内置 JSON / Base64 / URL / Hex / Gzip / Brotli / Protobuf 链式转换，所有数据仅在本地处理。
+* **Proxy / VPN mode (Charles / Reqable / PCAPdroid)**: Requires installing a system CA certificate, breaks easily under SSL Pinning / mutual TLS, and occupies Android's VPN slot (conflicting with proxy tools).
+* **Process injection mode (Frida)**: Injects a shared library into the target app, easily triggering anti-debugging or risk-control crashes, and is primarily CLI-driven.
+* **Pure CLI eBPF tools (eCapture CLI)**: Strong certificate-free capability, but on mobile requires typing commands manually, finding `.so` paths, and setting up `adb forward`, lacking a comfortable mobile workflow.
 
-### 筛选、重发与跨端协同
-* **多维组合筛选**：支持域名多选/排除（含子域名边界匹配）、内容类型、状态码分组、请求方法、协议、仅看异常/截断、搜索范围（URL/Header/Body/全部）与排序；流量排行和应用列表支持点击直跳筛选。
-* **原生请求编辑重发（Replay）**：详情页顶栏一键复制 cURL / URL，或直接打开编辑重发面板修改 Method / URL / Headers / Body 发起真实请求（不隐藏 301/302 重定向），直观对比响应状态码与正文。
-* **标准 HAR 1.2 导出 & 电脑大屏协同（Web Inspector）**：支持导出标准 `.har`（兼容 Chrome DevTools / Charles / Proxyman / Reqable）与 JSON；内置零依赖本地 HTTP 服务（带 6 位随机访问口令），支持同 Wi-Fi 浏览器直连或 `adb forward` 在电脑浏览器实时三栏查包、搜索、复制 cURL 和下载 HAR。
+**uTap** combines **side-channel eBPF capture** with a **native mobile packet-inspection UX and desktop browser collaboration**: pick an app, tap Start, and begin capturing—keeping non-invasive, certificate-free advantages while feeling close to Reqable / DevTools in daily use.
 
 ---
 
-## 工作原理
+## Core Features
+
+### Capture & Target Control
+* **Per-app UID filtering**: Lists installed apps on the device (real icons, names, package names) and captures both the main process and child processes by UID; falls back to the Root package list on ROMs that restrict package visibility.
+* **One-tap cold restart of target app**: Automatically (or manually via one tap while running) cold-restarts the target app once probes are ready, establishing fresh TLS connections so HTTP/2 HPACK dynamic tables are not incomplete from mid-session attachment.
+* **Live attach status**: Displays currently attached TLS shared libraries, capture duration, and live throughput; the ongoing notification shows the captured count with quick Clear and Stop actions.
+
+### Protocol Reassembly & Body Preview
+* **HTTP/2 & HTTP/1.1 reassembly**: Isolates connections by `PID + SSL* + generation`, maintains per-direction HPACK dynamic tables, and pairs requests with responses by `stream`; supports fragmented HTTP/1 headers, chunked encoding, and real `durationMs` timing.
+* **Multi-format decoding & preview**: Retains up to **512 KB** of body per direction with automatic **gzip / deflate / Brotli** decompression (up to **1 MB**); includes a collapsible JSON tree (one-tap expand 2 levels, tap leaf to copy value), XML indentation, image rendering, forms, Multipart, JSON Lines, SSE, gRPC and schema-less Protobuf field previews, plus offline HTML / SVG rendering with JS and external network access disabled.
+* **Local encode/decode toolbox**: Built-in chained conversions for JSON / Base64 / URL / Hex / Gzip / Brotli / Protobuf. All processing stays local.
+
+### Filtering, Replay & Cross-Device Collaboration
+* **Multi-dimensional combined filtering**: Supports multi-select/exclude domains (with subdomain boundary matching), content type, status code group, HTTP method, protocol, errors/truncated only, search scope (URL/Header/Body/All), and sorting; clicking items in Traffic ranking or the app list jumps directly to filtered capture view.
+* **Native request editing & replay**: One-tap Copy cURL / URL from the detail top bar, or open the edit/replay sheet to modify Method / URL / Headers / Body and send a real request (without hiding 301/302 redirects), visually comparing response status codes and bodies.
+* **Standard HAR 1.2 export & desktop Web Inspector**: Export standard `.har` (compatible with Chrome DevTools / Charles / Proxyman / Reqable) and JSON; built-in zero-dependency local HTTP server (protected by a 6-digit random passcode) supporting same-Wi-Fi browser access or `adb forward` for real-time three-pane inspection, search, cURL copy, and HAR download on desktop.
+
+---
+
+## How It Works
 
 ```text
-目标 App（Java Conscrypt / APK 内置 BoringSSL / 独立 .so）
+Target App (Java Conscrypt / APK-bundled BoringSSL / standalone .so)
         │  SSL_new / SSL_read(_ex) / SSL_write(_ex) / SSL_free
         ▼
-[ 内核态 eBPF Uprobe ]
-  ├── eCapture v2.11.0 ── 系统 TLS 探针与运行状态
-  └── 自有 arm64 APK Uprobe（native/apk-uprobes）
-        • 扫描目标 APK 未压缩 arm64 ELF 及 /proc/<pid>/maps
-        • 通过 ZIP 数据偏移 + ELF PT_LOAD 偏移原地挂载，无需解包/修改 APK
-        • perf buffer 输出带 PID / TID / UID / SSL* / generation / seq 的事件
-        • 跨 CPU 序号重排后通过 stdout 流式输出
+[ Kernel-space eBPF Uprobe ]
+  ├── eCapture v2.11.0 ── System TLS probes and runtime status
+  └── Custom arm64 APK Uprobe (native/apk-uprobes)
+        • Scans uncompressed arm64 ELFs inside target APKs and /proc/<pid>/maps
+        • Attaches in-place via ZIP data offset + ELF PT_LOAD offset without unpacking/modifying APKs
+        • Emits events with PID / TID / UID / SSL* / generation / seq via perf buffer
+        • Reorders across CPUs by sequence number and streams over stdout
         ▼
-[ Android 应用层（Kotlin + Jetpack Compose）]
-  ├── TlsStreamParser ── 按连接与方向重组 HTTP/2（HPACK + stream）与 HTTP/1.1
-  ├── CaptureController ── 增量缓存 + 批刷 UI，避免高流量重组卡顿
-  ├── BodyPreview / Replay / HarExporter ── 解压预览、编辑重发与 HAR 1.2 导出
-  └── WebInspectorServer ── 本地口令保护 HTTP 服务，提供电脑浏览器实时大屏面板
+[ Android App Layer (Kotlin + Jetpack Compose) ]
+  ├── TlsStreamParser ── Reassembles HTTP/2 (HPACK + stream) and HTTP/1.1 per connection & direction
+  ├── CaptureController ── Incremental caching + batched UI updates to stay smooth under heavy traffic
+  ├── BodyPreview / Replay / HarExporter ── Decompression previews, edit/replay, and HAR 1.2 export
+  └── WebInspectorServer ── Passcode-protected local HTTP server for live desktop browser inspection
 ```
 
-* 兼容无 `/sys/kernel/btf/vmlinux` 的 Android non-CO-RE 内核（已在 Linux 5.10 + KernelSU 真机验证）。
-* 全部采集、解码、工具转换与导出均在本地设备完成，不上传任何明文流量。
+* Compatible with non-CO-RE Android kernels without `/sys/kernel/btf/vmlinux` (verified on Linux 5.10 + KernelSU hardware).
+* All capture, decoding, tool conversions, and exports happen locally on the device; no plaintext traffic is uploaded.
 
 ---
 
-## 快速开始
+## Quick Start
 
-### 1. 下载安装
-从 [GitHub Releases](https://github.com/zhengziyi0117/utap/releases) 下载最新 `uTap-*-arm64-release.apk` 安装到已 Root（KernelSU / Magisk / APatch）的 `arm64` Android 9+ 设备。
+### 1. Download & Install
+Download the latest `uTap-*-arm64-release.apk` from [GitHub Releases](https://github.com/zhengziyi0117/utap/releases) and install it on a rooted (KernelSU / Magisk / APatch) `arm64` Android 9+ device.
 
-### 2. 开始抓包
-1. 打开 **uTap**，授予 Root 与通知权限。
-2. 点击顶部应用胶囊选择目标应用，点击 **开始**。
-3. 探针就绪后（若开启自动冷重启）会自动重新打开目标应用；正常操作即可在 uTap 列表查看明文请求。
-4. 如需在电脑大屏分析，点击顶部电脑图标开启 **电脑大屏协同**，在电脑浏览器打开局域网链接或执行提示中的 `adb forward` 命令即可。
+### 2. Start Capturing
+1. Open **uTap** and grant Root and notification permissions.
+2. Tap the app pill at the top to choose a target app, then tap **Start**.
+3. Once probes are ready (if auto cold-restart is enabled), the target app reopens automatically; use it normally and view plaintext requests in uTap.
+4. For desktop inspection, tap the computer icon at the top to enable **Web Inspector**, then open the LAN link in your browser or run the shown `adb forward` command.
 
 ---
 
-## 本地构建与测试
+## Local Build & Testing
 
-环境要求：Android SDK 36、JDK 17 / 21；如需重新编译原生 Go / BPF 适配器，另需 Go 1.25+ 与带 BPF 后端的 `clang`。
+Requirements: Android SDK 36, JDK 17 / 21; to rebuild the native Go / BPF adapter, you also need Go 1.25+ and `clang` with a BPF backend.
 
 ```sh
-# 1. 可选：重新编译原生 arm64 uprobe 适配器
+# 1. Optional: rebuild the native arm64 uprobe adapter
 native/apk-uprobes/build.sh
 
-# 2. 运行单元测试、Lint 并打包 APK
+# 2. Run unit tests, Lint, and assemble APKs
 ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease --console=plain
 
-# 3. 安装并启动
+# 3. Install and launch
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 adb shell am start -n dev.utap/.MainActivity
 ```
 
-> 如需在 GitHub Actions 发版时使用自定义正式签名证书，在仓库 **Settings → Secrets and variables → Actions** 中配置 `UTAP_KEYSTORE_BASE64`、`UTAP_KEYSTORE_PASSWORD`、`UTAP_KEY_ALIAS`、`UTAP_KEY_PASSWORD` 即可（未配置时 Release 工作流会自动回退为默认签名以便直接安装）。
+> To sign GitHub Actions releases with your own production certificate, configure `UTAP_KEYSTORE_BASE64`, `UTAP_KEYSTORE_PASSWORD`, `UTAP_KEY_ALIAS`, and `UTAP_KEY_PASSWORD` under repository **Settings → Secrets and variables → Actions** (when unset, the release workflow falls back to a default signing key so the APK can be installed directly).
 
 ---
 
-## 已知边界
+## Known Boundaries
 
-* 仅捕获已挂载公开 SSL API（`SSL_read / SSL_write / SSL_read_ex / SSL_write_ex`）的 TLS 明文，暂不覆盖 **QUIC / HTTP/3**、静态链接/剥离符号库（如部分 Cronet / Flutter 内置栈）、Go TLS 及独立隔离 UID 进程。
-* 单次 SSL 调用最多捕获 192 KB（分 8 段），每方向正文保留上限 512 KB、原始帧 64 KB、解压上限 1 MB，内存保留上限 2,000 条 / 48 MB，触发截断会在记录中明确标注。
-* 暂不支持 WebSocket 帧解码与 `CONNECT/101` 协议升级；部分 ROM 锁屏后台冻结策略可能导致熄屏期间接收暂停（本工具不修改全局 SELinux 或系统省电策略）。
+* Only captures TLS plaintext from attached public SSL APIs (`SSL_read / SSL_write / SSL_read_ex / SSL_write_ex`); does not currently cover **QUIC / HTTP/3**, statically linked or symbol-stripped libraries (e.g., some Cronet / Flutter bundled stacks), Go TLS, or separate isolated UID processes.
+* Single SSL calls capture up to 192 KB (in 8 chunks); per-direction body retention is capped at 512 KB, raw frames at 64 KB, decompression at 1 MB, and in-memory history at 2,000 entries / 48 MB. Truncation is explicitly marked on affected records.
+* WebSocket frame decoding limitations and `CONNECT/101` upgrades may vary by target; aggressive ROM screen-off freezing policies can pause reception while locked (uTap does not alter global SELinux or system battery-saver settings).
 
-详细验证记录见 [docs/VALIDATION.md](docs/VALIDATION.md)，交互设计说明见 [docs/INTERACTION.md](docs/INTERACTION.md)。
+See [docs/VALIDATION.md](docs/VALIDATION.md) for detailed validation records and [docs/INTERACTION.md](docs/INTERACTION.md) for interaction design notes.

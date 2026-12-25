@@ -1,25 +1,24 @@
-# 0.3.0 交互方向
+# 0.3.0 Interaction Direction
 
-视觉：保持 Material 3 的浅色工作台、蓝色主操作和紧凑列表，减少顶部统计的占用。
-内容：抓包与应用选择放在主工作区顶部；固定搜索和筛选；列表承载摘要；侧栏/抽屉承载请求、响应、原始数据和连接信息；工具独立导航并可从报文打开。
-交互：导航淡入淡出；列表更新保持已有条目位置并提供暂停显示；宽屏选中行与右侧检查器同步。动画服务于定位，不增加装饰动效。
+Visuals: Keep the light Material 3 workbench, blue primary action, and compact list while reducing top-level stats overhead.
+Content: Place capture control and app selection at the top of the main workspace; pin search and filters; show summaries in the list; put request, response, raw data, and connection info in the side pane/drawer; keep tools in dedicated navigation and launchable from any packet.
+Interaction: Fade navigation transitions; preserve existing item positions as the list updates and offer Pause Display; sync the selected row with the right-hand inspector on wide screens. Motion serves orientation, not decoration.
 
-# 0.4.0 域名观察与多类型预览
+# 0.4.0 Domain Inspection & Multi-Format Preview
 
-视觉：沿用 Material 3 的紧凑请求列表和单一蓝色操作；正文先于可折叠请求头，减少查看正文前的滚动。
-内容：主列表固定域名入口和组合筛选；详情页保留请求 / 响应 / 原始 / 信息，预览自动识别并可手动选择类型；JSON 树、图片、参数结构视图在正文区域展示。
-交互：列表重排沿用 animateItem；详情一键聚焦或排除域名；导航与过滤条件分离，切换导航、旋转屏幕不清除筛选；导出当前匹配结果。
+Visuals: Continue with the compact Material 3 request list and single blue primary action; show body above collapsible headers to minimize scrolling before reading payloads.
+Content: Pin the domain entry and combined filter on the main list; keep Request / Response / Raw / Info tabs in detail view with auto-detected preview plus manual type override; render JSON trees, images, and structured parameter views in the body area.
+Interaction: Reuse `animateItem` for list reordering; support one-tap focus or exclude domain from detail view; decouple navigation from filter state so switching tabs or rotating the screen preserves filters; export only currently matched results.
 
-参考：
-- [Charles 请求与响应](https://www.charlesproxy.com/documentation/using-charles/requests-responses/)：域名结构、JSON/XML/表单等正文视图。
-- [Proxyman Content Filter](https://proxyman.com/docs/basic-features/content-filter)：组合域名、状态、类型、方法及搜索范围。
-- [HTTP Toolkit Body Cards](https://httptoolkit.com/docs/reference/view-page/#body-cards)：自动识别和手动选择正文视图、原始数据与解码内容的区分。
+References:
+- [Charles Requests & Responses](https://www.charlesproxy.com/documentation/using-charles/requests-responses/): domain structure and JSON/XML/form body views.
+- [Proxyman Content Filter](https://proxyman.com/docs/basic-features/content-filter): combined domain, status, content type, method, and search scope filters.
+- [HTTP Toolkit Body Cards](https://httptoolkit.com/docs/reference/view-page/#body-cards): auto-detected and manually overridden body views, clearly distinguishing raw data from decoded content.
 
-本轮取舍：实现多域名观察/排除、子域名边界匹配和正文查看；不添加断点、重放、代理证书和响应修改功能。筛选只控制显示及导出，不改变 Root 的应用采集范围。
+Trade-offs in this round: Implemented multi-domain watch/exclude, subdomain boundary matching, and body inspection; excluded breakpoints, replay, proxy certificates, and response modification. Filtering only controls display and export—it does not change the Root app-capture scope.
 
-# 0.5.0 uTap 品牌升级、移动减负与电脑协同
+# 0.5.0 uTap Rebrand, Mobile Streamlining & Desktop Collaboration
 
-视觉：更名为 uTap（`dev.utap`），替换盾牌图标为信号探针/波纹图标，消除防火墙心智混淆；请求行增加方法与状态色标、耗时、类型徽章和异常标记。
-内容：顶部压缩为单张高密度控制卡（应用胶囊 + 一键冷重启 + 启停 + 状态/挂载库计数）；详情页将复制 cURL/URL 与编辑重发（Replay）前置到顶栏；新增标准 HAR 1.2 导出与带 6 位口令保护的电脑大屏 Web Inspector。
-交互：流量排行域名与应用列表点击直跳抓包页筛选；JSON 树支持一键展开 2 层与点击叶子复制值；通知栏实时显示条数并支持快捷清空。
-
+Visuals: Rebranded to uTap (`dev.utap`), replacing the shield icon with a signal-probe/wave icon to avoid firewall confusion; request rows add method and status color badges, latency, content-type chips, and error markers.
+Content: Compressed the top area into a single high-density control card (app pill + one-tap cold restart + start/stop + status/attached-library count); promoted Copy cURL/URL and Edit & Replay to the detail top bar; added standard HAR 1.2 export and 6-digit-passcode-protected desktop Web Inspector.
+Interaction: Clicking domains in Traffic ranking or apps in the list jumps directly to the filtered capture view; JSON tree supports one-tap 2-level expand and leaf-tap to copy values; ongoing notification shows live counts with quick Clear.
