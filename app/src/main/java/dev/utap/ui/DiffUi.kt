@@ -29,7 +29,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 private const val VisibleLineLimit = 800
-private val sectionTitles = listOf("概览", "请求头", "响应头", "请求体", "响应体")
+private val sectionTitles = listOf("Overview", "Req Headers", "Resp Headers", "Req Body", "Resp Body")
 
 @Composable
 fun DiffLinesView(
@@ -47,12 +47,12 @@ fun DiffLinesView(
             horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("+${result.stats.added}", color = semantic.success, style = MaterialTheme.typography.labelLarge)
             Text("-${result.stats.removed}", color = colors.error, style = MaterialTheme.typography.labelLarge)
-            SmallLabel("${result.stats.unchanged} 行相同")
-            if (result.truncated) Tag("对比已截断", TagTone.Warning)
+            SmallLabel("${result.stats.unchanged} unchanged")
+            if (result.truncated) Tag("Diff truncated", TagTone.Warning)
         }
         Surface(Modifier.fillMaxWidth(), color = colors.surfaceContainer, shape = RoundedCornerShape(14.dp)) {
             if (lines.isEmpty()) {
-                Text(if (result.truncated) "已对比部分未发现差异" else "两份内容完全一致",
+                Text(if (result.truncated) "No differences in compared portion" else "Contents are identical",
                     Modifier.padding(16.dp), style = MaterialTheme.typography.bodyMedium)
             } else {
                 Column(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 6.dp)) {
@@ -74,7 +74,7 @@ fun DiffLinesView(
                 }
             }
         }
-        if (lines.size > VisibleLineLimit) SmallLabel("仅显示前 ${VisibleLineLimit} 行，共 ${lines.size} 行")
+        if (lines.size > VisibleLineLimit) SmallLabel("Showing first ${VisibleLineLimit} of ${lines.size} lines")
     }
 }
 
@@ -98,10 +98,10 @@ fun PacketDiffDialog(
             listOf(it.summaryDiff, it.requestHeadersDiff, it.responseHeadersDiff, it.requestBodyDiff, it.responseBodyDiff)
         }
         Scaffold(Modifier.fillMaxSize(), topBar = {
-            TopAppBar(title = { Text("请求对比 (Diff)", maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                navigationIcon = { IconButton(onClose) { Icon(Icons.Outlined.Close, "关闭") } },
+            TopAppBar(title = { Text("Request Diff", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                navigationIcon = { IconButton(onClose) { Icon(Icons.Outlined.Close, "Close") } },
                 actions = {
-                    FilterChip(onlyChanges, { onlyChanges = !onlyChanges }, { Text("仅看差异") },
+                    FilterChip(onlyChanges, { onlyChanges = !onlyChanges }, { Text("Changes only") },
                         modifier = Modifier.padding(end = 8.dp))
                 })
         }) { insets ->
@@ -139,7 +139,7 @@ private fun PacketSummary(label: String, packet: Packet, modifier: Modifier) {
         Text("$label  ${packet.method}  ${packet.status ?: "—"}", style = MaterialTheme.typography.titleSmall)
         Text(packet.host, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
         SmallLabel(packet.path, maxLines = 2)
-        SmallLabel(packet.durationMs?.let { "$it ms" } ?: "耗时未知")
-        if (packet.truncated) Tag("采集已截断", TagTone.Warning)
+        SmallLabel(packet.durationMs?.let { "$it ms" } ?: "Unknown duration")
+        if (packet.truncated) Tag("Truncated", TagTone.Warning)
     }
 }

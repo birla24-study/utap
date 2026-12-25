@@ -48,15 +48,15 @@ fun CryptoRulesSheet(
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
         Column(Modifier.fillMaxWidth().fillMaxHeight(.88f).padding(horizontal = 16.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("自动解密规则 (AES)", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                Text("Auto-Decrypt Rules (AES)", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
                 FilledTonalButton(onClick = {
                     editing = CryptoRule(id = UUID.randomUUID().toString(), name = "", urlPattern = "", key = "")
-                }) { Text("新建规则") }
+                }) { Text("New rule") }
             }
-            SmallLabel("仅在详情查看时本地解密，不修改任何网络流量")
+            SmallLabel("Decrypts locally when viewing details; never modifies network traffic")
             LazyColumn(contentPadding = PaddingValues(vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (rules.isEmpty()) item { EmptyState(Icons.Outlined.Lock, "暂无解密规则", "新建规则后，匹配的请求可在详情中解密。") }
+                if (rules.isEmpty()) item { EmptyState(Icons.Outlined.Lock, "No decryption rules", "Add a rule to decrypt matching requests in the detail view.") }
                 items(rules, key = { it.id }) { rule ->
                     Card {
                         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -64,20 +64,20 @@ fun CryptoRulesSheet(
                                 Text(rule.name, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                                 Switch(rule.enabled, onCheckedChange = { enabled ->
                                     onSaveRules(rules.map { if (it.id == rule.id) it.copy(enabled = enabled) else it })
-                                }, modifier = Modifier.semantics { contentDescription = "启用规则 ${rule.name}" })
-                                IconButton({ editing = rule }) { Icon(Icons.Outlined.Edit, "编辑规则 ${rule.name}") }
+                                }, modifier = Modifier.semantics { contentDescription = "Enable rule ${rule.name}" })
+                                IconButton({ editing = rule }) { Icon(Icons.Outlined.Edit, "Edit rule ${rule.name}") }
                                 IconButton({ onSaveRules(rules.filterNot { it.id == rule.id }) }) {
-                                    Icon(Icons.Outlined.Delete, "删除规则 ${rule.name}")
+                                    Icon(Icons.Outlined.Delete, "Delete rule ${rule.name}")
                                 }
                             }
                             Text(rule.urlPattern, style = MaterialTheme.typography.bodyMedium,
                                 maxLines = 2, overflow = TextOverflow.Ellipsis)
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                if (rule.isRegex) Tag("正则")
+                                if (rule.isRegex) Tag("Regex")
                                 Tag(rule.mode.label)
                                 Tag(rule.scope.label)
                             }
-                            if (rule.jsonFieldPath.isNotBlank()) SmallLabel("JSON 路径: ${rule.jsonFieldPath}")
+                            if (rule.jsonFieldPath.isNotBlank()) SmallLabel("JSON path: ${rule.jsonFieldPath}")
                         }
                     }
                 }
@@ -86,7 +86,7 @@ fun CryptoRulesSheet(
     }
     editing?.let { initial ->
         val exists = rules.any { it.id == initial.id }
-        CryptoRuleEditor(initial, if (exists) "编辑规则" else "新建规则", onClose = { editing = null }) { updated ->
+        CryptoRuleEditor(initial, if (exists) "Edit rule" else "New rule", onClose = { editing = null }) { updated ->
             onSaveRules(if (exists) rules.map { if (it.id == updated.id) updated else it } else rules + updated)
             editing = null
         }
@@ -102,41 +102,41 @@ private fun CryptoRuleEditor(initial: CryptoRule, title: String, onClose: () -> 
     AlertDialog(onDismissRequest = onClose, title = { Text(title) }, text = {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            RuleField("规则名称", rule.name, { rule = rule.copy(name = it) })
+            RuleField("Rule name", rule.name, { rule = rule.copy(name = it) })
             OutlinedTextField(rule.urlPattern, { rule = rule.copy(urlPattern = it) }, Modifier.fillMaxWidth(),
-                label = { Text("URL 匹配") }, singleLine = true, isError = invalidPattern,
-                supportingText = { Text(if (invalidPattern) "正则表达式格式无效" else "支持 * 通配符或正则表达式") })
-            FilterChip(rule.isRegex, { rule = rule.copy(isRegex = !rule.isRegex) }, { Text("正则") })
-            RuleChoices("作用范围", CryptoScope.entries, rule.scope, { it.label }) { rule = rule.copy(scope = it) }
-            RuleChoices("AES 模式", AesMode.entries, rule.mode, { it.label }) { rule = rule.copy(mode = it) }
-            RuleField("密钥 Key", rule.key, { rule = rule.copy(key = it) }, secret = true)
-            RuleChoices("密钥编码", CryptoEncoding.entries, rule.keyEncoding, { it.label }) {
+                label = { Text("URL pattern") }, singleLine = true, isError = invalidPattern,
+                supportingText = { Text(if (invalidPattern) "Invalid regular expression" else "Supports * wildcards or regex") })
+            FilterChip(rule.isRegex, { rule = rule.copy(isRegex = !rule.isRegex) }, { Text("Regex") })
+            RuleChoices("Scope", CryptoScope.entries, rule.scope, { it.label }) { rule = rule.copy(scope = it) }
+            RuleChoices("AES mode", AesMode.entries, rule.mode, { it.label }) { rule = rule.copy(mode = it) }
+            RuleField("Secret key", rule.key, { rule = rule.copy(key = it) }, secret = true)
+            RuleChoices("Key encoding", CryptoEncoding.entries, rule.keyEncoding, { it.label }) {
                 rule = rule.copy(keyEncoding = it)
             }
             if (rule.mode.needsIv) {
                 Row(Modifier.fillMaxWidth().toggleable(rule.ivFromPrefix, role = Role.Switch,
                     onValueChange = { rule = rule.copy(ivFromPrefix = it) }), verticalAlignment = Alignment.CenterVertically) {
-                    Text("密文前缀含 IV", Modifier.weight(1f))
+                    Text("IV prefixed to ciphertext", Modifier.weight(1f))
                     Switch(rule.ivFromPrefix, onCheckedChange = null)
                 }
                 RuleField("IV", rule.iv, { rule = rule.copy(iv = it) }, enabled = !rule.ivFromPrefix)
-                RuleChoices("IV 编码", CryptoEncoding.entries, rule.ivEncoding, { it.label }, enabled = !rule.ivFromPrefix) {
+                RuleChoices("IV encoding", CryptoEncoding.entries, rule.ivEncoding, { it.label }, enabled = !rule.ivFromPrefix) {
                     rule = rule.copy(ivEncoding = it)
                 }
             }
-            RuleChoices("密文输入格式", CryptoEncoding.entries, rule.inputEncoding, { it.label }) {
+            RuleChoices("Ciphertext input format", CryptoEncoding.entries, rule.inputEncoding, { it.label }) {
                 rule = rule.copy(inputEncoding = it)
             }
             OutlinedTextField(rule.jsonFieldPath, { rule = rule.copy(jsonFieldPath = it) }, Modifier.fillMaxWidth(),
-                label = { Text("JSON 字段路径（可选）") }, singleLine = true,
-                supportingText = { Text("例如 data.payload 或 data.items[0].value") })
+                label = { Text("JSON field path (optional)") }, singleLine = true,
+                supportingText = { Text("e.g. data.payload or data.items[0].value") })
             HorizontalDivider()
             CryptoQuickTest(rule)
         }
     }, confirmButton = {
         TextButton(onClick = { onSave(rule) }, enabled = rule.name.isNotBlank() && rule.urlPattern.isNotBlank()
-            && !invalidPattern && rule.key.isNotEmpty()) { Text("保存") }
-    }, dismissButton = { TextButton(onClick = onClose) { Text("取消") } })
+            && !invalidPattern && rule.key.isNotEmpty()) { Text("Save") }
+    }, dismissButton = { TextButton(onClick = onClose) { Text("Cancel") } })
 }
 
 @Composable
@@ -166,11 +166,11 @@ private fun CryptoQuickTest(rule: CryptoRule) {
     var expanded by remember { mutableStateOf(false) }
     var sample by remember { mutableStateOf("") }
     OutlinedButton(onClick = { expanded = !expanded }) {
-        Text(if (expanded) "收起快速测试解密" else "快速测试解密")
+        Text(if (expanded) "Hide quick decrypt test" else "Quick decrypt test")
     }
     if (expanded) {
         OutlinedTextField(sample, { sample = it }, Modifier.fillMaxWidth(), minLines = 2, maxLines = 6,
-            label = { Text("样例密文或 JSON") })
+            label = { Text("Sample ciphertext or JSON") })
         key(rule, sample) {
             val scope = rememberCoroutineScope()
             var running by remember { mutableStateOf(false) }
@@ -184,9 +184,9 @@ private fun CryptoQuickTest(rule: CryptoRule) {
                     }
                     running = false
                 }
-            }) { Text(if (running) "测试中…" else "测试") }
+            }) { Text(if (running) "Testing…" else "Test") }
             result?.fold(onSuccess = { body ->
-                SmallLabel(if (body.plaintext.isEmpty()) "明文为空" else "解密明文")
+                SmallLabel(if (body.plaintext.isEmpty()) "Plaintext is empty" else "Decrypted plaintext")
                 SelectionContainer { Text(body.plaintext, fontFamily = Mono, style = MaterialTheme.typography.bodySmall) }
             }, onFailure = { error ->
                 Text(error.message ?: error.toString(), style = MaterialTheme.typography.bodySmall,

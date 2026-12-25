@@ -23,7 +23,7 @@ import androidx.compose.ui.unit.sp
 import dev.utap.data.HighlightColor
 
 enum class ThemeMode(val label: String) {
-    SYSTEM("跟随系统"), LIGHT("浅色"), DARK("深色")
+    SYSTEM("System"), LIGHT("Light"), DARK("Dark")
 }
 
 @ChecksSdkIntAtLeast(api = Build.VERSION_CODES.S)

@@ -67,7 +67,7 @@ class HarImporterTest {
         assertEquals(":scheme: http\nX-Test: a\nX-Test: b\nContent-Type: text/plain", p.requestHeaders)
         assertEquals("Content-Type: application/octet-stream", p.responseHeaders)
         assertTrue(p.request.endsWith("\n\nhé"))
-        assertTrue(p.response.contains("二进制正文"))
+        assertTrue(p.response.contains("Binary body"))
         assertArrayEquals(byteArrayOf(0, -1, 1), Base64.getDecoder().decode(p.responseBodyBase64))
         assertEquals(6L, p.bytes)
     }
@@ -113,7 +113,7 @@ class HarImporterTest {
         val p = HarImporter.import(har("""{"request":{"method":"GET","url":"https://example.test"},
             "response":{"status":200,"content":{"size":25}}}""")).getOrThrow().single()
         assertFalse(p.responseComplete)
-        assertTrue(p.decodingNote.contains("未包含正文"))
+        assertTrue(p.decodingNote.contains("did not include body"))
     }
 
     @Test fun rejectsEmptyMalformedUnsupportedAndPartiallyInvalidFilesInChinese() {
@@ -122,7 +122,7 @@ class HarImporterTest {
             har("""{"request":{"url":"https://e.test","method":"POST","postData":{"text":"!!","encoding":"base64"}}}"""))
         invalid.forEach { raw ->
             val failure = HarImporter.import(raw).exceptionOrNull()
-            assertTrue(raw, failure?.message?.contains("导入") == true)
+            assertTrue(raw, failure?.message?.contains("Import") == true)
         }
     }
 }

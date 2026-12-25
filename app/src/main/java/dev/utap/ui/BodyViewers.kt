@@ -64,7 +64,7 @@ import java.io.ByteArrayInputStream
 @Composable internal fun FieldRows(fields: List<BodyPreview.Field>) {
     val colors = MaterialTheme.colorScheme
     Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) {
-        if (fields.isEmpty()) SmallLabel("没有字段", Modifier.padding(vertical = 8.dp))
+        if (fields.isEmpty()) SmallLabel("No fields", Modifier.padding(vertical = 8.dp))
         fields.take(200).forEachIndexed { index, field ->
             if (index > 0) HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.5f))
             SelectionContainer {
@@ -74,7 +74,7 @@ import java.io.ByteArrayInputStream
                 }
             }
         }
-        if (fields.size > 200) SmallLabel("仅预览前 200 项", Modifier.padding(vertical = 8.dp))
+        if (fields.size > 200) SmallLabel("Showing first 200 items", Modifier.padding(vertical = 8.dp))
     }
 }
 
@@ -152,9 +152,9 @@ private fun expandTwoLevels(root: Any): Set<String> {
                 val open = row.path in expanded
                 val branch = jsonSize(row.value) > 0
                 val action = when {
-                    !branch -> "复制值"
-                    open -> "收起节点"
-                    else -> "展开节点"
+                    !branch -> "Copy value"
+                    open -> "Collapse node"
+                    else -> "Expand node"
                 }
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Row(
@@ -168,7 +168,7 @@ private fun expandTwoLevels(root: Any): Set<String> {
                                 }
                             }
                         }.semantics {
-                            if (branch) stateDescription = if (open) "已展开" else "已收起"
+                            if (branch) stateDescription = if (open) "Expanded" else "Collapsed"
                         }.padding(start = (minOf(row.depth, 8) * 12).dp, top = 6.dp, bottom = 6.dp),
                         verticalAlignment = Alignment.Top,
                     ) {
@@ -179,20 +179,20 @@ private fun expandTwoLevels(root: Any): Set<String> {
                     }
                     if (copiedPath == row.path) {
                         Surface(color = colors.secondaryContainer, shape = MaterialTheme.shapes.small) {
-                            Text("已复制", Modifier.padding(horizontal = 6.dp, vertical = 2.dp), style = MaterialTheme.typography.labelSmall)
+                            Text("Copied", Modifier.padding(horizontal = 6.dp, vertical = 2.dp), style = MaterialTheme.typography.labelSmall)
                         }
                     }
                     if (row.depth == 0 && hasExpandableChildren) {
                         TextButton(onClick = { expanded = expandTwoLevels(root) }, contentPadding = PaddingValues(horizontal = 8.dp)) {
-                            Text("展开", style = MaterialTheme.typography.labelMedium)
+                            Text("Expand", style = MaterialTheme.typography.labelMedium)
                         }
                         TextButton(onClick = { expanded = emptySet() }, enabled = open, contentPadding = PaddingValues(horizontal = 8.dp)) {
-                            Text("收起", style = MaterialTheme.typography.labelMedium)
+                            Text("Collapse", style = MaterialTheme.typography.labelMedium)
                         }
                     }
                 }
             }
-            if (limited) SmallLabel("树预览已达上限，可切换文本查看")
+            if (limited) SmallLabel("Tree preview limit reached; switch to Text to view all")
         }
     }
 }
@@ -212,7 +212,7 @@ private fun expandTwoLevels(root: Any): Set<String> {
             val ink = if (row.value is JSONObject || row.value is JSONArray) colors.onSurfaceVariant else colors.onSurface
             withStyle(SpanStyle(color = ink)) {
                 append(value.take(2000))
-                if (value.length > 2000) append("…（切换文本查看）")
+                if (value.length > 2000) append("… (switch to Text to view)")
             }
         }
     }
@@ -225,17 +225,17 @@ private fun expandTwoLevels(root: Any): Set<String> {
         result=withContext(Dispatchers.Default) {runCatching {
             val bounds=BitmapFactory.Options().apply {inJustDecodeBounds=true}
             BitmapFactory.decodeByteArray(body.bytes,0,body.bytes.size,bounds)
-            require(bounds.outWidth>0 && bounds.outHeight>0) {"图片头不完整或格式不支持"}
+            require(bounds.outWidth>0 && bounds.outHeight>0) {"Incomplete image header or unsupported format"}
             var sample=1
             while(bounds.outWidth/sample>1600 || bounds.outHeight/sample>1600) sample*=2
-            val bitmap=BitmapFactory.decodeByteArray(body.bytes,0,body.bytes.size,BitmapFactory.Options().apply {inSampleSize=sample}) ?: error("图片数据不完整")
-            bitmap to "${bounds.outWidth} × ${bounds.outHeight}${if(body.mime=="image/gif") " · GIF 首帧" else ""}"
-        }.getOrElse {null to (it.message ?: "无法显示图片")} }
+            val bitmap=BitmapFactory.decodeByteArray(body.bytes,0,body.bytes.size,BitmapFactory.Options().apply {inSampleSize=sample}) ?: error("Incomplete image data")
+            bitmap to "${bounds.outWidth} × ${bounds.outHeight}${if(body.mime=="image/gif") " · GIF first frame" else ""}"
+        }.getOrElse {null to (it.message ?: "Unable to display image")} }
     }
     result?.let {(bitmap,label) ->
         SmallLabel(label)
-        if(bitmap==null) {Text("图片预览失败；可切换 Hex 检查保留数据。",style=MaterialTheme.typography.bodySmall);return@let}
-        Image(bitmap.asImageBitmap(),"响应图片",Modifier.fillMaxWidth().height(280.dp).background(MaterialTheme.colorScheme.surfaceContainer),contentScale=ContentScale.Fit)
+        if(bitmap==null) {Text("Image preview failed; switch to Hex to inspect raw data.",style=MaterialTheme.typography.bodySmall);return@let}
+        Image(bitmap.asImageBitmap(),"Response image",Modifier.fillMaxWidth().height(280.dp).background(MaterialTheme.colorScheme.surfaceContainer),contentScale=ContentScale.Fit)
     } ?: LinearProgressIndicator(Modifier.fillMaxWidth())
 }
 
@@ -244,8 +244,8 @@ private fun expandTwoLevels(root: Any): Set<String> {
 @Composable private fun OfflineDocument(source: String,mime: String) {
     var render by remember(source) {mutableStateOf(false)}
     Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
-        SmallLabel(if(render) "离线显示 · 外部资源不加载" else "源码预览",Modifier.weight(1f))
-        TextButton(onClick={render=!render}) {Text(if(render) "查看源码" else "离线渲染")}
+        SmallLabel(if(render) "Offline preview · external resources blocked" else "Source preview",Modifier.weight(1f))
+        TextButton(onClick={render=!render}) {Text(if(render) "View source" else "Render offline")}
     }
     if(!render) {CodeBlock(source,"");return}
     AndroidView(modifier=Modifier.fillMaxWidth().height(360.dp),factory={context ->

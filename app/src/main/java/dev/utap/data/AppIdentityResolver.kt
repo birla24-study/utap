@@ -44,7 +44,7 @@ class AppIdentityResolver(private val context: Context) {
             val pkg=context.packageManager.getPackagesForUid(uid)?.firstOrNull() ?: return@let null
             val label=labels.getOrPut(pkg) { runCatching { context.packageManager.getApplicationLabel(context.packageManager.getApplicationInfo(pkg,0)).toString() }.getOrDefault(pkg) }
             Identity(packet.pid,uid,pkg,label)
-        } ?: return if(packet.packageName.isNotBlank()) packet else packet.copy(app = "未知应用 · PID ${packet.pid}")
+        } ?: return if(packet.packageName.isNotBlank()) packet else packet.copy(app = "Unknown app · PID ${packet.pid}")
         return packet.copy(app = identity.label, uid = identity.uid, packageName = identity.packageName)
     }
 }

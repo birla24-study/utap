@@ -115,8 +115,8 @@ private fun ReplayContent(packet: Packet?, initial: ReplayRequest, onClose: () -
     }
     val notice = when {
         copyError.isNotEmpty() -> copyError
-        packet?.host == "未知目标" && target == null -> "缺少目标主机，请填写完整 URL。"
-        packet?.truncated == true -> "捕获已截断，请核对请求正文。"
+        packet?.host == "Unknown host" && target == null -> "Missing target host. Enter a full URL."
+        packet?.truncated == true -> "Capture was truncated; verify the request body."
         else -> null
     }
 
@@ -130,30 +130,30 @@ private fun ReplayContent(packet: Packet?, initial: ReplayRequest, onClose: () -
             importText = null
             importError = null
             clipboardCurl = null
-            scope.launch { snackbar.showSnackbar("已从 cURL 导入请求") }
+            scope.launch { snackbar.showSnackbar("Imported request from cURL") }
         }.onFailure {
             importText = command
-            importError = it.message ?: "无法解析 cURL"
+            importError = it.message ?: "Unable to parse cURL"
         }
     }
 
     importText?.let { command ->
         val close = { importText = null; importError = null }
-        AlertDialog(onDismissRequest = close, title = { Text("导入 cURL") },
+        AlertDialog(onDismissRequest = close, title = { Text("Import cURL") },
             text = {
                 OutlinedTextField(command, { importText = it; importError = null }, Modifier.fillMaxWidth(),
-                    label = { Text("cURL 命令") }, minLines = 3, maxLines = 8, isError = importError != null,
+                    label = { Text("cURL command") }, minLines = 3, maxLines = 8, isError = importError != null,
                     supportingText = { importError?.let { Text(it) } })
             },
-            confirmButton = { TextButton(enabled = command.isNotBlank(), onClick = { importCurl(command) }) { Text("导入") } },
-            dismissButton = { TextButton(onClick = close) { Text("取消") } })
+            confirmButton = { TextButton(enabled = command.isNotBlank(), onClick = { importCurl(command) }) { Text("Import") } },
+            dismissButton = { TextButton(onClick = close) { Text("Cancel") } })
     }
     if (schedule && target != null && !missingName) {
         RepeatDialog(onClose = { schedule = false }) { config ->
             ReplayTaskManager.shared.startTask(title = "${request.method} ${target.host}${target.encodedPath}",
                 request = request, options = options, config = config)
             schedule = false
-            scope.launch { snackbar.showSnackbar("已创建定时重放任务，可在「工具 → 定时重放任务」查看") }
+            scope.launch { snackbar.showSnackbar("Scheduled replay created. View it under Tools → Scheduled Replay.") }
         }
     }
 
@@ -193,15 +193,15 @@ private fun ReplayContent(packet: Packet?, initial: ReplayRequest, onClose: () -
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
-                title = { Text(if (packet == null) "新建请求" else "重发请求", style = MaterialTheme.typography.titleMedium) },
-                navigationIcon = { IconButton(onClick = onClose) { Icon(Icons.Outlined.Close, "关闭") } },
+                title = { Text(if (packet == null) "New Request" else "Replay Request", style = MaterialTheme.typography.titleMedium) },
+                navigationIcon = { IconButton(onClick = onClose) { Icon(Icons.Outlined.Close, "Close") } },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = colors.surface),
                 actions = {
                     Box {
-                        IconButton(onClick = { overflow = true }) { Icon(Icons.Outlined.MoreVert, "更多操作") }
+                        IconButton(onClick = { overflow = true }) { Icon(Icons.Outlined.MoreVert, "More actions") }
                         DropdownMenu(expanded = overflow, onDismissRequest = { overflow = false }) {
                             DropdownMenuItem(
-                                text = { Text("复制 cURL") }, enabled = target != null && !missingName,
+                                text = { Text("Copy cURL") }, enabled = target != null && !missingName,
                                 leadingIcon = { Icon(Icons.Outlined.ContentCopy, null) },
                                 onClick = {
                                     overflow = false
@@ -210,17 +210,17 @@ private fun ReplayContent(packet: Packet?, initial: ReplayRequest, onClose: () -
                                         val exported = withContext(Dispatchers.Default) { runCatching { PacketReplay.toCurl(draft) } }
                                         exported.onSuccess {
                                             clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("cURL", it)))
-                                            snackbar.showSnackbar("已复制 cURL")
-                                        }.onFailure { copyError = it.message ?: "无法导出 cURL" }
+                                            snackbar.showSnackbar("Copied cURL")
+                                        }.onFailure { copyError = it.message ?: "Unable to export cURL" }
                                     }
                                 },
                             )
-                            DropdownMenuItem(text = { Text("导入 cURL") },
+                            DropdownMenuItem(text = { Text("Import cURL") },
                                 onClick = { overflow = false; importText = "" })
-                            DropdownMenuItem(text = { Text("高级 / 定时重放") }, enabled = target != null && !missingName,
+                            DropdownMenuItem(text = { Text("Advanced / Scheduled Replay") }, enabled = target != null && !missingName,
                                 onClick = { overflow = false; schedule = true })
                             if (packet != null) DropdownMenuItem(
-                                text = { Text("还原原始") }, leadingIcon = { Icon(Icons.Outlined.Restore, null) },
+                                text = { Text("Restore original") }, leadingIcon = { Icon(Icons.Outlined.Restore, null) },
                                 onClick = {
                                     overflow = false
                                     focus.clearFocus()
@@ -239,7 +239,7 @@ private fun ReplayContent(packet: Packet?, initial: ReplayRequest, onClose: () -
                         modifier = Modifier.padding(end = 12.dp),
                     ) {
                         if (sending) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                        else Text("发送")
+                        else Text("Send")
                     }
                 },
             )
@@ -251,9 +251,9 @@ private fun ReplayContent(packet: Packet?, initial: ReplayRequest, onClose: () -
                 Surface(Modifier.fillMaxWidth().padding(horizontal = 16.dp), shape = RoundedCornerShape(12.dp),
                     color = colors.secondaryContainer, contentColor = colors.onSecondaryContainer) {
                     Row(Modifier.padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text("检测到剪贴板中的 cURL 命令", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
-                        TextButton(onClick = { importCurl(command) }) { Text("导入") }
-                        IconButton(onClick = { clipboardCurl = null }) { Icon(Icons.Outlined.Close, "关闭剪贴板提示") }
+                        Text("cURL command detected in clipboard", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                        TextButton(onClick = { importCurl(command) }) { Text("Import") }
+                        IconButton(onClick = { clipboardCurl = null }) { Icon(Icons.Outlined.Close, "Dismiss clipboard prompt") }
                     }
                 }
             }
@@ -264,11 +264,11 @@ private fun ReplayContent(packet: Packet?, initial: ReplayRequest, onClose: () -
                 }
             }
             val responseTitle = when (val status = result?.statusCode) {
-                null -> "响应"
-                0 -> "响应 · 失败"
-                else -> "响应 · $status"
+                null -> "Response"
+                0 -> "Response · Failed"
+                else -> "Response · $status"
             }
-            val tabs = listOf(if (headerCount > 0) "请求头 ($headerCount)" else "请求头", "正文", "选项", responseTitle)
+            val tabs = listOf(if (headerCount > 0) "Headers ($headerCount)" else "Headers", "Body", "Options", responseTitle)
             PrimaryTabRow(selectedTabIndex = tab, containerColor = colors.surface) {
                 tabs.forEachIndexed { index, title ->
                     Tab(selected = tab == index, onClick = { focus.clearFocus(); tab = index }) {
@@ -292,7 +292,7 @@ private fun ReplayContent(packet: Packet?, initial: ReplayRequest, onClose: () -
                             LaunchedEffect(history.size, strip.maxValue) { strip.scrollTo(strip.maxValue) }
                             Row(Modifier.fillMaxWidth().horizontalScroll(strip), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 history.forEachIndexed { index, run ->
-                                    val status = if (run.result.statusCode == 0) "失败" else run.result.statusCode.toString()
+                                    val status = if (run.result.statusCode == 0) "Failed" else run.result.statusCode.toString()
                                     FilterChip(selected = selectedRunIndex == index, onClick = { selectedRunIndex = index },
                                         label = { Text("#${run.index} $status · ${run.result.durationMs}ms") })
                                 }
@@ -309,14 +309,14 @@ private fun ReplayContent(packet: Packet?, initial: ReplayRequest, onClose: () -
 @Composable
 private fun RepeatDialog(onClose: () -> Unit, onStart: (RepeatConfig) -> Unit) {
     val fields = remember { mutableStateListOf("5", "1000", "0", "0") }
-    val labels = listOf("重放次数", "固定间隔 (ms)", "随机抖动 (ms)", "初始延迟 (ms)")
+    val labels = listOf("Repeat count", "Interval (ms)", "Random jitter (ms)", "Initial delay (ms)")
     val count = fields[0].toIntOrNull()?.takeIf { it in 1..1000 }
     val interval = fields[1].toLongOrNull()
     val jitter = fields[2].toLongOrNull()
     val delay = fields[3].toLongOrNull()
     val config = if (count != null && interval != null && jitter != null && delay != null)
         RepeatConfig(count, interval, jitter, delay) else null
-    AlertDialog(onDismissRequest = onClose, title = { Text("高级 / 定时重放") },
+    AlertDialog(onDismissRequest = onClose, title = { Text("Advanced / Scheduled Replay") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 labels.forEachIndexed { index, label ->
@@ -329,8 +329,8 @@ private fun RepeatDialog(onClose: () -> Unit, onStart: (RepeatConfig) -> Unit) {
                 }
             }
         },
-        confirmButton = { TextButton(enabled = config != null, onClick = { config?.let(onStart) }) { Text("开始任务") } },
-        dismissButton = { TextButton(onClick = onClose) { Text("取消") } })
+        confirmButton = { TextButton(enabled = config != null, onClick = { config?.let(onStart) }) { Text("Start task") } },
+        dismissButton = { TextButton(onClick = onClose) { Text("Cancel") } })
 }
 
 @Composable
@@ -341,10 +341,10 @@ private fun QueryParamsEditor(url: String, onChange: (String) -> Unit) {
         Column(Modifier.fillMaxWidth()) {
             Row(Modifier.fillMaxWidth().clickable(role = Role.Button) { expanded = !expanded }.padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically) {
-                Text("查询参数 (Query Params · ${params.size})", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
-                Icon(if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, if (expanded) "收起" else "展开")
+                Text("Query Params (${params.size})", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+                Icon(if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, if (expanded) "Collapse" else "Expand")
             }
-            if (expanded) ParamRows(params, "参数") { onChange(ToolboxEngine.applyUrlQueryParams(url, it)) }
+            if (expanded) ParamRows(params, "param") { onChange(ToolboxEngine.applyUrlQueryParams(url, it)) }
         }
     }
 }
@@ -356,15 +356,15 @@ private fun ParamRows(rows: List<QueryParam>, kind: String, onChange: (List<Quer
             fun update(next: QueryParam) = onChange(rows.toMutableList().apply { set(index, next) })
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 OutlinedTextField(row.name, { update(row.copy(name = it)) }, Modifier.weight(1f),
-                    label = { Text("名称") }, singleLine = true)
+                    label = { Text("Name") }, singleLine = true)
                 OutlinedTextField(row.value, { update(row.copy(value = it)) }, Modifier.weight(1f),
-                    label = { Text("值") }, singleLine = true)
+                    label = { Text("Value") }, singleLine = true)
                 IconButton(onClick = { onChange(rows.toMutableList().apply { removeAt(index) }) }) {
-                    Icon(Icons.Outlined.Close, "删除${kind} ${index + 1}")
+                    Icon(Icons.Outlined.Close, "Delete $kind ${index + 1}")
                 }
             }
         }
-        TextButton(onClick = { onChange(rows + QueryParam("", "")) }) { Text("添加$kind") }
+        TextButton(onClick = { onChange(rows + QueryParam("", "")) }) { Text("Add $kind") }
     }
 }
 
@@ -389,7 +389,7 @@ private fun RequestBar(method: String, url: String, onMethod: (String) -> Unit, 
                     Row(Modifier.padding(start = 12.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
                         verticalAlignment = Alignment.CenterVertically) {
                         Text(method, style = MaterialTheme.typography.labelLarge)
-                        Icon(Icons.Outlined.ArrowDropDown, "选择请求方法", Modifier.size(18.dp))
+                        Icon(Icons.Outlined.ArrowDropDown, "Select HTTP method", Modifier.size(18.dp))
                     }
                 }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
@@ -400,10 +400,10 @@ private fun RequestBar(method: String, url: String, onMethod: (String) -> Unit, 
                 }
             }
             VerticalDivider(Modifier.height(22.dp), thickness = 1.dp, color = colors.outlineVariant)
-            ComposerField(url, onUrl, "https://api.example.com/...", "请求 URL", Modifier.weight(1f),
+            ComposerField(url, onUrl, "https://api.example.com/...", "Request URL", Modifier.weight(1f),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done))
             if (url.isNotEmpty()) IconButton(onClick = { onUrl("") }, modifier = Modifier.size(40.dp)) {
-                Icon(Icons.Outlined.Close, "清空 URL", Modifier.size(18.dp))
+                Icon(Icons.Outlined.Close, "Clear URL", Modifier.size(18.dp))
             }
         }
     }
@@ -446,12 +446,12 @@ private fun HeaderEditor(text: String, onChange: (String) -> Unit, source: Boole
     val focus = LocalFocusManager.current
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            FilterChip(selected = !source, onClick = { onSource(false) }, label = { Text("表单") })
+            FilterChip(selected = !source, onClick = { onSource(false) }, label = { Text("Form") })
             Spacer(Modifier.width(6.dp))
-            FilterChip(selected = source, onClick = { onSource(true) }, label = { Text("源码") })
+            FilterChip(selected = source, onClick = { onSource(true) }, label = { Text("Raw") })
         }
         if (source) {
-            Box(Modifier.fillMaxWidth().heightIn(min = 200.dp)) { CodeEditor(text, onChange, "请求头源码") }
+            Box(Modifier.fillMaxWidth().heightIn(min = 200.dp)) { CodeEditor(text, onChange, "Headers source") }
         } else {
             val lines = remember(text) { text.lines() }
             var focusNewLine by remember { mutableStateOf<Int?>(null) }
@@ -479,20 +479,20 @@ private fun HeaderEditor(text: String, onChange: (String) -> Unit, source: Boole
                             Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
                                 verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
-                                    ComposerField(name, { update(it, value) }, "名称", "请求头名称",
+                                    ComposerField(name, { update(it, value) }, "Name", "Header name",
                                         Modifier.fillMaxWidth().focusRequester(requester).heightIn(min = 28.dp),
                                         style = MaterialTheme.typography.titleSmall.copy(color = colors.primary),
                                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next))
-                                    ComposerField(value, { update(name, it) }, "值", "${name.ifBlank { "请求头" }}的值",
+                                    ComposerField(value, { update(name, it) }, "Value", "Value for ${name.ifBlank { "header" }}",
                                         Modifier.fillMaxWidth().heightIn(min = 28.dp))
                                     if (name.isBlank() && value.isNotBlank()) {
-                                        Text("请填写名称", style = MaterialTheme.typography.labelSmall, color = colors.error)
+                                        Text("Name required", style = MaterialTheme.typography.labelSmall, color = colors.error)
                                     }
                                 }
                                 IconButton(onClick = {
                                     focus.clearFocus()
                                     onChange(lines.toMutableList().apply { removeAt(index) }.joinToString("\n"))
-                                }) { Icon(Icons.Outlined.Close, "删除请求头 ${name.ifBlank { (index + 1).toString() }}", Modifier.size(18.dp)) }
+                                }) { Icon(Icons.Outlined.Close, "Delete header ${name.ifBlank { (index + 1).toString() }}", Modifier.size(18.dp)) }
                             }
                             if (index < lines.lastIndex) HorizontalDivider(Modifier.padding(horizontal = 14.dp), color = colors.outlineVariant)
                         }
@@ -504,7 +504,7 @@ private fun HeaderEditor(text: String, onChange: (String) -> Unit, source: Boole
                 }) {
                     Icon(Icons.Outlined.Add, null, Modifier.size(18.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text("添加请求头")
+                    Text("Add header")
                 }
             }
         }
@@ -518,14 +518,14 @@ private fun BodyEditor(request: ReplayRequest, selectMode: (ReplayBodyMode) -> U
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
         ) {
-            EmptyState(Icons.AutoMirrored.Outlined.Notes, "当前方法无请求正文", "可切换为支持正文的请求方法")
-            TextButton(onClick = { onChange(request.copy(method = "POST")) }) { Text("切换为 POST") }
+            EmptyState(Icons.AutoMirrored.Outlined.Notes, "No body for this method", "Switch to a method that supports a request body")
+            TextButton(onClick = { onChange(request.copy(method = "POST")) }) { Text("Switch to POST") }
         }
         return
     }
     val binary = request.bodyMode == ReplayBodyMode.BASE64
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        ChoiceSegments(ReplayBodyMode.entries, request.bodyMode, { if (it == ReplayBodyMode.TEXT) "文本" else "Base64" }, selectMode)
+        ChoiceSegments(ReplayBodyMode.entries, request.bodyMode, { if (it == ReplayBodyMode.TEXT) "Text" else "Base64" }, selectMode)
         var form by remember { mutableStateOf(false) }
         fun withFormHeader(): ReplayRequest {
             if (request.headersText.lineSequence().any {
@@ -537,15 +537,15 @@ private fun BodyEditor(request: ReplayRequest, selectMode: (ReplayBodyMode) -> U
         if (!binary) FilterChip(selected = form, onClick = {
             form = !form
             if (form) onChange(withFormHeader())
-        }, label = { Text("表单键值编辑") })
+        }, label = { Text("Form key/value editor") })
         if (!binary && form) {
             val fields = remember(request.bodyText) { ToolboxEngine.decodeFormUrlEncoded(request.bodyText) }
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                ParamRows(fields, "字段") { onChange(withFormHeader().copy(bodyText = ToolboxEngine.encodeFormUrlEncoded(it))) }
+                ParamRows(fields, "field") { onChange(withFormHeader().copy(bodyText = ToolboxEngine.encodeFormUrlEncoded(it))) }
             }
         } else CodeEditor(if (binary) request.bodyBase64 else request.bodyText, {
             onChange(if (binary) request.copy(bodyBase64 = it) else request.copy(bodyText = it))
-        }, if (binary) "Base64 正文" else "输入请求正文")
+        }, if (binary) "Base64 body" else "Enter request body")
     }
 }
 
@@ -558,17 +558,17 @@ private fun ReplayOptionControls(options: ReplayOptions, onChange: (ReplayOption
                 Row(Modifier.fillMaxWidth().toggleable(options.followRedirects, role = Role.Switch) {
                     onChange(options.copy(followRedirects = it))
                 }.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("跟随重定向", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+                    Text("Follow redirects", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
                     Switch(checked = options.followRedirects, onCheckedChange = null)
                 }
                 HorizontalDivider(color = colors.outlineVariant)
                 Column(Modifier.padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("协议版本", style = MaterialTheme.typography.titleSmall)
+                    Text("Protocol", style = MaterialTheme.typography.titleSmall)
                     ChoiceSegments(ReplayProtocolMode.entries, options.protocolMode, { it.label }) { onChange(options.copy(protocolMode = it)) }
                 }
                 HorizontalDivider(color = colors.outlineVariant)
                 Column(Modifier.padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("超时时间", style = MaterialTheme.typography.titleSmall)
+                    Text("Timeout", style = MaterialTheme.typography.titleSmall)
                     ChoiceSegments(listOf(10, 20, 45), options.timeoutSec, { "${it}s" }) { onChange(options.copy(timeoutSec = it)) }
                 }
             }
@@ -583,10 +583,10 @@ private fun ReplayResponse(result: ReplayResult?, sending: Boolean, sentUrl: Str
             if (sending) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     CircularProgressIndicator()
-                    SmallLabel("正在发送请求…")
+                    SmallLabel("Sending request…")
                 }
             } else {
-                EmptyState(Icons.AutoMirrored.Outlined.Send, "尚未发送", "编辑完成后点右上角「发送」")
+                EmptyState(Icons.AutoMirrored.Outlined.Send, "Not sent yet", "Tap \"Send\" in the top-right corner when ready")
             }
         }
         return
@@ -601,25 +601,25 @@ private fun ReplayResponse(result: ReplayResult?, sending: Boolean, sentUrl: Str
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp),
                     itemVerticalAlignment = Alignment.CenterVertically) {
                     if (result.statusCode == 0) {
-                        Tag("发送失败", TagTone.Error)
+                        Tag("Failed", TagTone.Error)
                         SmallLabel("${result.durationMs}ms")
                     } else {
                         Tag("${result.statusCode} ${result.statusMessage}".trim(), statusColor(result.statusCode))
                         SmallLabel("${result.protocol} · ${result.durationMs}ms · ${formatBytes(result.bodyBytes.size.toLong())}")
-                        if (packet?.status != null && packet.status != result.statusCode) SmallLabel("原 ${packet.status}")
+                        if (packet?.status != null && packet.status != result.statusCode) SmallLabel("Was ${packet.status}")
                     }
                 }
                 val tls = listOf(result.tlsVersion, result.cipherSuite).filter { it.isNotBlank() }.joinToString(" · ")
                 if (tls.isNotEmpty()) SmallLabel(tls)
-                if (result.finalUrl.isNotEmpty() && result.finalUrl != sentUrl) SmallLabel("重定向至 ${result.finalUrl}")
-                val issue = result.error.ifEmpty { if (result.truncated) "响应正文已截断，仅保留前 1 MB。" else "" }
+                if (result.finalUrl.isNotEmpty() && result.finalUrl != sentUrl) SmallLabel("Redirected to ${result.finalUrl}")
+                val issue = result.error.ifEmpty { if (result.truncated) "Response body truncated to first 1 MB." else "" }
                 if (issue.isNotEmpty()) Text(issue, style = MaterialTheme.typography.bodySmall, color = colors.error)
             }
         }
         if (packet != null) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(showDiff, { showDiff = !showDiff }, label = { Text("对比原包 Diff") })
-                if (showDiff) FilterChip(onlyChanges, { onlyChanges = !onlyChanges }, label = { Text("仅看差异") })
+                FilterChip(showDiff, { showDiff = !showDiff }, label = { Text("Diff vs original") })
+                if (showDiff) FilterChip(onlyChanges, { onlyChanges = !onlyChanges }, label = { Text("Changes only") })
             }
         }
         if (showDiff && packet != null) {
@@ -627,13 +627,13 @@ private fun ReplayResponse(result: ReplayResult?, sending: Boolean, sentUrl: Str
         } else if (result.statusCode != 0) {
             Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), color = colors.surfaceContainerLow) {
                 Column {
-                    ResponseHeaders("响应头", result.headersText)
+                    ResponseHeaders("Response Headers", result.headersText)
                     HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = colors.outlineVariant)
-                    ResponseHeaders("发出请求头", result.sentHeadersText)
+                    ResponseHeaders("Sent Headers", result.sentHeadersText)
                 }
             }
             if (result.bodyBytes.isEmpty()) {
-                SmallLabel("响应正文为空", Modifier.padding(horizontal = 4.dp))
+                SmallLabel("Response body is empty", Modifier.padding(horizontal = 4.dp))
             } else {
                 ResponseBody(result)
             }
@@ -650,19 +650,19 @@ private fun ReplayDiff(packet: Packet, result: ReplayResult, onlyChanges: Boolea
                 if (packet.responseHeaders.isBlank()) packet.response else ""
             } else {
                 val bytes = runCatching { Base64.getDecoder().decode(encoded) }.getOrNull()
-                if (bytes == null) "Base64 正文无效\n$encoded"
+                if (bytes == null) "Invalid Base64 body\n$encoded"
                 else formatDiffBody(bytes, packet.responseHeaders, packet.responseBodyDecoded)
             }
             val replayBody = formatDiffBody(result.bodyBytes, result.headersText)
             TextDiff.diffLines(packet.responseHeaders, result.headersText) to TextDiff.diffLines(originalBody, replayBody)
         }
     }
-    if (packet.truncated) SmallLabel("原包捕获已截断，仅对比已保留的内容。")
+    if (packet.truncated) SmallLabel("Original capture was truncated; diff covers retained content only.")
     val comparison = diffs
     if (comparison == null) LinearProgressIndicator(Modifier.fillMaxWidth()) else {
-        Text("响应头", style = MaterialTheme.typography.titleSmall)
+        Text("Response Headers", style = MaterialTheme.typography.titleSmall)
         DiffLinesView(comparison.first, onlyChanges)
-        Text("响应正文", style = MaterialTheme.typography.titleSmall)
+        Text("Response Body", style = MaterialTheme.typography.titleSmall)
         DiffLinesView(comparison.second, onlyChanges)
     }
 }
@@ -672,7 +672,7 @@ private fun formatDiffBody(bytes: ByteArray, headers: String, alreadyDecoded: Bo
     val body = BodyPreview.prepare(bytes, headers, alreadyDecoded)
     if (body.error.isNotEmpty()) return "${body.error}\n\n${BodyInspection.hex(bytes)}"
     return runCatching { BodyPreview.format(body, headers) }.getOrElse {
-        "无法按 ${body.kind.label} 解析：${it.message}\n\n${body.text}"
+        "Unable to parse as ${body.kind.label}: ${it.message}\n\n${body.text}"
     }
 }
 
@@ -682,17 +682,17 @@ private fun ResponseHeaders(title: String, headers: String) {
     Row(Modifier.fillMaxWidth().clickable(role = Role.Button) { expanded = !expanded }
         .heightIn(min = 48.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
-        Icon(if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, if (expanded) "收起" else "展开",
+        Icon(if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, if (expanded) "Collapse" else "Expand",
             Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
     if (expanded) Box(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 12.dp)) {
-        CodeBlock(headers.ifEmpty { "（无可用记录）" }, "")
+        CodeBlock(headers.ifEmpty { "(None)" }, "")
     }
 }
 
 @Composable
 private fun ResponseBody(result: ReplayResult) {
-    var view by remember(result) { mutableStateOf("预览") }
+    var view by remember(result) { mutableStateOf("Preview") }
     var menu by remember { mutableStateOf(false) }
     var copied by remember(result, view) { mutableStateOf(false) }
     val clipboard = LocalClipboard.current
@@ -708,15 +708,15 @@ private fun ResponseBody(result: ReplayResult) {
             }
             hex
         }
-        "文本" -> body?.let { if (it.error.isEmpty()) it.text else result.bodyPreview }
+        "Text" -> body?.let { if (it.error.isEmpty()) it.text else result.bodyPreview }
         else -> result.bodyPreview
     }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
         Box {
             FilterChip(selected = true, onClick = { menu = true }, label = { Text(view) },
-                trailingIcon = { Icon(Icons.Outlined.ArrowDropDown, "正文视图", Modifier.size(18.dp)) })
+                trailingIcon = { Icon(Icons.Outlined.ArrowDropDown, "Body view", Modifier.size(18.dp)) })
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                listOf("预览", "文本", "Hex").forEach { choice ->
+                listOf("Preview", "Text", "Hex").forEach { choice ->
                     DropdownMenuItem(text = { Text(choice) }, onClick = { view = choice; menu = false },
                         trailingIcon = { if (view == choice) Icon(Icons.Outlined.Check, null, Modifier.size(18.dp)) })
                 }
@@ -724,14 +724,14 @@ private fun ResponseBody(result: ReplayResult) {
         }
         IconButton(enabled = content != null, onClick = {
             if (content != null) scope.launch {
-                clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("响应正文 · $view", content)))
+                clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("Response body · $view", content)))
                 copied = true
             }
-        }) { Icon(if (copied) Icons.Outlined.Check else Icons.Outlined.ContentCopy, if (copied) "已复制" else "复制正文$view") }
+        }) { Icon(if (copied) Icons.Outlined.Check else Icons.Outlined.ContentCopy, if (copied) "Copied" else "Copy body ($view)") }
     }
     when {
-        content == null || view == "预览" && body == null -> LinearProgressIndicator(Modifier.fillMaxWidth())
-        view == "预览" && body != null && body.error.isEmpty() && !content.startsWith("无法按 ") ->
+        content == null || view == "Preview" && body == null -> LinearProgressIndicator(Modifier.fillMaxWidth())
+        view == "Preview" && body != null && body.error.isEmpty() && !content.startsWith("Unable to parse as ") ->
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 StructuredBody(body, result.headersText, body.kind, content)
             }

@@ -48,7 +48,7 @@ internal class PacketAnalytics(packets: List<Packet>) {
 
     val domains = packets.groupBy { RequestFilter.domain(it.host) }.map { (host, rows) ->
         BreakdownRow(
-            key = host, title = rows.first().host.ifBlank { "未知目标" }, filter = RequestFilter(domains = setOf(host)),
+            key = host, title = rows.first().host.ifBlank { "Unknown host" }, filter = RequestFilter(domains = setOf(host)),
             count = rows.size, bytes = rows.sumOf { it.bytes }, issues = rows.count(RequestFilter::hasIssue),
         )
     }.sortedWith(order)
@@ -77,20 +77,20 @@ fun AnalyticsScreen(state: UiState, wide: Boolean, onApplyFilter: (RequestFilter
     val stats = remember(state.packets, state.config.targetPackage) { PacketAnalytics(state.packetsForTarget()) }
     var segment by rememberSaveable { mutableIntStateOf(0) }
     val overview: @Composable () -> Unit = {
-        PageHeading("数据分析", compact = true)
+        PageHeading("Analytics", compact = true)
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            KpiCard("累计流量", formatBytes(stats.bytes), "${stats.count} 条请求", Modifier.weight(1f).fillMaxHeight())
+            KpiCard("Total Traffic", formatBytes(stats.bytes), "${stats.count} requests", Modifier.weight(1f).fillMaxHeight())
             val detail = when {
-                stats.issues > 0 -> "${stats.issues} 异常 · 查看"
-                stats.latency != null -> "均值 ${stats.latency}ms"
-                stats.count == 0 -> "暂无请求"
-                state.status == CaptureState.RUNNING -> "运行正常"
-                else -> "无异常记录"
+                stats.issues > 0 -> "${stats.issues} issues · view"
+                stats.latency != null -> "Avg ${stats.latency}ms"
+                stats.count == 0 -> "No requests"
+                state.status == CaptureState.RUNNING -> "Healthy"
+                else -> "No issues"
             }
-            val issueAction = if (stats.issues > 0) Modifier.clickable(onClickLabel = "查看异常请求") {
+            val issueAction = if (stats.issues > 0) Modifier.clickable(onClickLabel = "View issues") {
                 onApplyFilter(RequestFilter(onlyIssues = true))
             } else Modifier
-            KpiCard("HTTP/2 占比", "${stats.h2Percent}%", detail, Modifier.weight(1f).fillMaxHeight(), issueAction)
+            KpiCard("HTTP/2 Share", "${stats.h2Percent}%", detail, Modifier.weight(1f).fillMaxHeight(), issueAction)
         }
         TrafficSummary(state.rates)
     }
@@ -126,8 +126,8 @@ fun AnalyticsScreen(state: UiState, wide: Boolean, onApplyFilter: (RequestFilter
     Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = RoundedCornerShape(20.dp)) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("实时速率", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
-                SmallLabel("峰值 ${formatBytes(rates.maxOrNull() ?: 0L)}/s")
+                Text("Live Rate", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+                SmallLabel("Peak ${formatBytes(rates.maxOrNull() ?: 0L)}/s")
             }
             TrafficChart(rates, height = 104.dp)
         }
@@ -140,7 +140,7 @@ private fun LazyListScope.breakdown(
     val groups = when (segment) { 0 -> stats.domains; 1 -> stats.apps; else -> stats.kinds }
     item {
         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-            listOf("域名", "应用", "类型").forEachIndexed { index, label ->
+            listOf("Hosts", "Apps", "Types").forEachIndexed { index, label ->
                 SegmentedButton(selected = segment == index, onClick = { select(index) },
                     shape = SegmentedButtonDefaults.itemShape(index, 3), contentPadding = PaddingValues(horizontal = 4.dp)) {
                     Text(label, maxLines = 1)
@@ -149,8 +149,8 @@ private fun LazyListScope.breakdown(
         }
     }
     if (groups.isEmpty()) item {
-        EmptyState(Icons.Outlined.Analytics, if (stats.count > 0) "暂无已识别类型" else "暂无统计数据",
-            if (stats.count > 0) "当前记录没有可识别的正文类型" else "开始抓包后可查看流量分布")
+        EmptyState(Icons.Outlined.Analytics, if (stats.count > 0) "No recognized types" else "No analytics yet",
+            if (stats.count > 0) "No recognizable body types in current records" else "Start capture to see traffic breakdown")
     }
     items(groups, key = { "$segment:${it.key}" }) { row ->
         BreakdownItem(row, stats.bytes) { onApply(row.filter) }
@@ -160,14 +160,14 @@ private fun LazyListScope.breakdown(
 @Composable private fun BreakdownItem(row: BreakdownRow, total: Long, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Column(
-        Modifier.fillMaxWidth().clickable(onClickLabel = "在抓包页筛选", onClick = onClick).padding(vertical = 12.dp, horizontal = 2.dp),
+        Modifier.fillMaxWidth().clickable(onClickLabel = "Filter in Traffic", onClick = onClick).padding(vertical = 12.dp, horizontal = 2.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             row.packageName?.let { AppAvatar(row.title, 34.dp, it) }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(row.title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall)
-                SmallLabel("${row.count} 条" + if (row.issues > 0) " · ${row.issues} 异常" else "", maxLines = 1)
+                SmallLabel("${row.count} req" + if (row.issues > 0) " · ${row.issues} issues" else "", maxLines = 1)
             }
             Text(formatBytes(row.bytes), maxLines = 1, style = MaterialTheme.typography.labelLarge)
         }

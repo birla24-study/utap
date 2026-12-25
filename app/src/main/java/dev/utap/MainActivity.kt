@@ -135,18 +135,18 @@ class MainActivity : ComponentActivity() {
 private fun CapturePipOverlay(state: UiState) {
     val colors = MaterialTheme.colorScheme
     val packets = state.packets
-    val label = state.config.targetLabel.ifBlank { state.config.targetPackage.ifBlank { "全部应用" } }
+    val label = state.config.targetLabel.ifBlank { state.config.targetPackage.ifBlank { "All apps" } }
     Surface(Modifier.fillMaxSize(), color = colors.surface) {
         Column(Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 val running = state.status == CaptureState.RUNNING
                 Box(Modifier.size(7.dp).background(if (running) LocalUTapColors.current.success else colors.outline, CircleShape)
-                    .semantics { contentDescription = if (running) "抓包中" else "未在抓包" })
+                    .semantics { contentDescription = if (running) "Capturing" else "Idle" })
                 Text(label, Modifier.weight(1f), style = MaterialTheme.typography.labelMedium,
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text("${packets.size} 条", style = MaterialTheme.typography.labelSmall)
+                Text("${packets.size} req", style = MaterialTheme.typography.labelSmall)
             }
-            if (packets.isEmpty()) Text("等待捕获流量…", style = MaterialTheme.typography.bodySmall)
+            if (packets.isEmpty()) Text("Waiting for traffic…", style = MaterialTheme.typography.bodySmall)
             packets.take(5).forEach { packet ->
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     Tag(packet.status?.toString() ?: "—", statusColor(packet.status))
@@ -161,10 +161,10 @@ private fun CapturePipOverlay(state: UiState) {
 
 private data class Destination(val name: String, val filled: ImageVector, val outlined: ImageVector)
 private val destinations = listOf(
-    Destination("抓包", Icons.Filled.Radar, Icons.Outlined.Radar),
-    Destination("分析", Icons.Filled.Analytics, Icons.Outlined.Analytics),
-    Destination("工具", Icons.Filled.DataObject, Icons.Outlined.DataObject),
-    Destination("设置", Icons.Filled.Tune, Icons.Outlined.Tune),
+    Destination("Capture", Icons.Filled.Radar, Icons.Outlined.Radar),
+    Destination("Analytics", Icons.Filled.Analytics, Icons.Outlined.Analytics),
+    Destination("Tools", Icons.Filled.DataObject, Icons.Outlined.DataObject),
+    Destination("Settings", Icons.Filled.Tune, Icons.Outlined.Tune),
 )
 
 @Composable private fun BrandMark() {
@@ -175,11 +175,11 @@ private val destinations = listOf(
 }
 
 @Composable private fun TargetAppPill(config: CaptureConfig, locked: Boolean, onPick: () -> Unit) {
-    val label = if (config.targetPackage.isBlank()) "全部应用" else config.targetLabel.ifBlank { config.targetPackage }
+    val label = if (config.targetPackage.isBlank()) "All apps" else config.targetLabel.ifBlank { config.targetPackage }
     val colors = MaterialTheme.colorScheme
     Surface(
         onClick = onPick, enabled = !locked, shape = CircleShape, color = colors.surfaceContainerHigh,
-        modifier = Modifier.semantics { contentDescription = "抓包目标，$label" },
+        modifier = Modifier.semantics { contentDescription = "Capture target, $label" },
     ) {
         Row(
             Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
@@ -206,15 +206,15 @@ private val destinations = listOf(
         icon = {
             when (state.status) {
                 CaptureState.STARTING -> CircularProgressIndicator(Modifier.size(18.dp), color = content, strokeWidth = 2.dp)
-                CaptureState.RUNNING -> Icon(Icons.Outlined.Stop, "停止抓包")
+                CaptureState.RUNNING -> Icon(Icons.Outlined.Stop, "Stop capture")
                 else -> Icon(Icons.Outlined.PlayArrow, null)
             }
         },
         text = {
             val label = when (state.status) {
-                CaptureState.STARTING -> "挂载中"
-                CaptureState.RUNNING -> "%02d:%02d · ${state.packets.size} 条".format(state.elapsed / 60, state.elapsed % 60)
-                else -> "开始抓包"
+                CaptureState.STARTING -> "Starting"
+                CaptureState.RUNNING -> "%02d:%02d · ${state.packets.size} req".format(state.elapsed / 60, state.elapsed % 60)
+                else -> "Start Capture"
             }
             Text(label, maxLines = 1)
         },
@@ -276,16 +276,16 @@ private val destinations = listOf(
             try {
                 val url = PacketActions.url(packet)
                 if (url.isBlank()) {
-                    onToast("未捕获完整 URL")
+                    onToast("Full URL not captured")
                     return@launch
                 }
                 val value = if (asCurl) withContext(Dispatchers.Default) { PacketActions.curl(packet) } else url
                 clipboard.setClipEntry(ClipEntry(ClipData.newPlainText(label, value)))
-                onToast("已复制 $label")
+                onToast("Copied $label")
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                onToast("复制失败：${e.localizedMessage.orEmpty()}")
+                onToast("Copy failed: ${e.localizedMessage.orEmpty()}")
             }
         }
     }
@@ -297,14 +297,14 @@ private val destinations = listOf(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                onToast("${action}失败：${e.localizedMessage ?: "未知错误"}")
+                onToast("$action failed: ${e.localizedMessage ?: "Unknown error"}")
             }
         }
     }
 
     fun saveSession(name: String?) {
-        runLibraryAction("保存会话", { vm.saveCurrentSession(name, source).getOrThrow() }) {
-            onToast("已保存 ${it.packetCount} 条请求")
+        runLibraryAction("Save session", { vm.saveCurrentSession(name, source).getOrThrow() }) {
+            onToast("Saved ${it.packetCount} requests")
         }
     }
 
@@ -313,32 +313,32 @@ private val destinations = listOf(
     }
 
     fun toggleFavorite(p: Packet) {
-        runLibraryAction("更新收藏", { vm.toggleFavorite(p) }) { added ->
-            onToast(if (added) "已收藏请求" else "已取消收藏")
+        runLibraryAction("Update favorite", { vm.toggleFavorite(p) }) { added ->
+            onToast(if (added) "Added to favorites" else "Removed from favorites")
         }
     }
 
     fun readDocument(uri: Uri): String = context.contentResolver.openInputStream(uri)
-        ?.bufferedReader()?.use { it.readText() } ?: error("无法读取文件")
+        ?.bufferedReader()?.use { it.readText() } ?: error("Unable to read file")
 
     val importSessionDoc = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) runLibraryAction("导入会话", {
+        if (uri != null) runLibraryAction("Import session", {
             val name = runCatching {
                 context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
                     val column = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
                     if (column >= 0 && cursor.moveToFirst()) cursor.getString(column) else null
                 }
-            }.getOrNull()?.takeIf(String::isNotBlank) ?: "导入会话"
+            }.getOrNull()?.takeIf(String::isNotBlank) ?: "Imported session"
             vm.importPacketsFromText(readDocument(uri), name).getOrThrow()
         }) { meta ->
             showHistory = false
             closeDetail()
-            onToast("已导入 ${meta.packetCount} 条请求")
+            onToast("Imported ${meta.packetCount} requests")
         }
     }
     val importFavoritesDoc = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) runLibraryAction("导入收藏", { vm.importFavoritesJson(readDocument(uri)).getOrThrow() }) { count ->
-            onToast("已导入 $count 条收藏")
+        if (uri != null) runLibraryAction("Import favorites", { vm.importFavoritesJson(readDocument(uri)).getOrThrow() }) { count ->
+            onToast("Imported $count favorites")
         }
     }
     val importTypes = arrayOf("application/json", "application/octet-stream", "*/*")
@@ -346,15 +346,15 @@ private val destinations = listOf(
     val exportDoc = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         val export = vm.pendingExport
         vm.pendingExport = null
-        if (uri != null && export == null) onToast("导出内容已失效，请重试")
+        if (uri != null && export == null) onToast("Export data expired, please retry")
         if (uri != null && export != null) scope.launch {
             val result = runCatching {
                 withContext(Dispatchers.IO) {
-                    val stream = context.contentResolver.openOutputStream(uri) ?: error("无法写入文件")
+                    val stream = context.contentResolver.openOutputStream(uri) ?: error("Unable to write file")
                     stream.bufferedWriter().use { it.write(export.contents) }
                 }
             }
-            onToast(if (result.isSuccess) "${export.label} 已导出" else "导出失败：${result.exceptionOrNull()?.message}")
+            onToast(if (result.isSuccess) "${export.label} exported" else "Export failed: ${result.exceptionOrNull()?.message}")
         }
     }
 
@@ -362,11 +362,11 @@ private val destinations = listOf(
         val export = vm.pendingBinaryExport
         vm.pendingBinaryExport = null
         if (uri != null) {
-            if (export == null) onToast("导出内容已失效，请重试")
-            else runLibraryAction("保存文件", {
-                val stream = context.contentResolver.openOutputStream(uri) ?: error("无法写入文件")
+            if (export == null) onToast("Export data expired, please retry")
+            else runLibraryAction("Save file", {
+                val stream = context.contentResolver.openOutputStream(uri) ?: error("Unable to write file")
                 stream.use { it.write(export.bytes) }
-            }) { onToast("${export.label} 已保存") }
+            }) { onToast("${export.label} saved") }
         }
     }
     val saveBodyBytes: (String, String, ByteArray) -> Unit = { suggestedName, _, bytes ->
@@ -375,13 +375,13 @@ private val destinations = listOf(
             saveBinaryDoc.launch(suggestedName)
         } catch (e: android.content.ActivityNotFoundException) {
             vm.pendingBinaryExport = null
-            onToast("无法打开文件选择器")
+            onToast("Unable to open file picker")
         }
     }
 
     fun exportText(label: String, filename: String, producer: suspend () -> String) {
         if (preparingExport || vm.pendingExport != null) {
-            onToast("正在导出，请稍候")
+            onToast("Exporting, please wait")
             return
         }
         preparingExport = true
@@ -394,7 +394,7 @@ private val destinations = listOf(
                 throw e
             } catch (e: Exception) {
                 vm.pendingExport = null
-                onToast("准备导出失败：${e.message}")
+                onToast("Failed to prepare export: ${e.message}")
             } finally {
                 preparingExport = false
             }
@@ -429,22 +429,22 @@ private val destinations = listOf(
         onSelectRetention = vm::setHistoryRetention, onSaveCurrent = ::saveSession,
         onImportHar = { importSessionDoc.launch(importTypes) },
         onOpenSession = { session ->
-            runLibraryAction("打开会话", { vm.openHistorySession(session.id).getOrThrow() }) {
+            runLibraryAction("Open session", { vm.openHistorySession(session.id).getOrThrow() }) {
                 closeDetail()
                 showHistory = false
-                onToast("已打开历史会话")
+                onToast("Opened history session")
             }
         },
         onRenameSession = { session, name ->
-            runLibraryAction("重命名会话", { vm.renameHistorySession(session.id, name) }) { onToast("已更新会话名称") }
+            runLibraryAction("Rename session", { vm.renameHistorySession(session.id, name) }) { onToast("Session renamed") }
         },
         onExportSessionHar = { session ->
-            exportText("会话 HAR", "utap-${session.id}.har") { vm.exportHistorySessionHar(session.id).getOrThrow() }
+            exportText("Session HAR", "utap-${session.id}.har") { vm.exportHistorySessionHar(session.id).getOrThrow() }
         },
         onDeleteSession = { session ->
-            runLibraryAction("删除会话", { vm.deleteHistorySession(session.id) }) {
+            runLibraryAction("Delete session", { vm.deleteHistorySession(session.id) }) {
                 if (session.id == state.activeHistorySession?.id) closeDetail()
-                onToast("已删除历史会话")
+                onToast("Deleted history session")
             }
         },
         onClose = { showHistory = false },
@@ -458,13 +458,13 @@ private val destinations = listOf(
         },
         onReplay = { item -> showFavorites = false; replayPacket = item.packet },
         onEditMeta = { item, name, note ->
-            runLibraryAction("编辑收藏", { vm.updateFavoriteMeta(item.id, name, note) }) { onToast("已更新收藏") }
+            runLibraryAction("Edit favorite", { vm.updateFavoriteMeta(item.id, name, note) }) { onToast("Favorite updated") }
         },
         onDelete = { item ->
-            runLibraryAction("删除收藏", { vm.deleteFavorite(item.id) }) { onToast("已删除收藏") }
+            runLibraryAction("Delete favorite", { vm.deleteFavorite(item.id) }) { onToast("Favorite deleted") }
         },
         onExportJson = {
-            exportText("收藏夹 JSON", "utap-favorites-${System.currentTimeMillis()}.json") { vm.exportFavoritesJson() }
+            exportText("Favorites JSON", "utap-favorites-${System.currentTimeMillis()}.json") { vm.exportFavoritesJson() }
         },
         onImportJson = { importFavoritesDoc.launch(importTypes) },
         onClose = { showFavorites = false },
@@ -486,16 +486,16 @@ private val destinations = listOf(
     if (showHighlightRules) HighlightRulesSheet(
         rules = state.highlightRules, autoMarkRead = state.autoMarkRead,
         onToggleAutoMarkRead = vm::setAutoMarkRead,
-        onSaveRules = { vm.saveHighlightRules(it); onToast("已保存高亮规则") },
+        onSaveRules = { vm.saveHighlightRules(it); onToast("Saved highlight rules") },
         onClose = { showHighlightRules = false },
     )
 
     if (appPicker && !targetLocked) AppPicker(state.config, vm::selectApp) { appPicker = false }
     if (showLibs) AlertDialog(
         onDismissRequest = { showLibs = false },
-        title = { Text("已挂载 TLS 库") },
+        title = { Text("Attached TLS Libraries") },
         text = { Column(Modifier.verticalScroll(rememberScrollState())) { state.attachedLibs.forEach { Text(it) } } },
-        confirmButton = { TextButton(onClick = { showLibs = false }) { Text("关闭") } },
+        confirmButton = { TextButton(onClick = { showLibs = false }) { Text("Close") } },
     )
     replayPacket?.let { ReplayDialog(packet = it) { replayPacket = null } }
     if (composeRequest) ReplayDialog(packet = null) { composeRequest = false }
@@ -539,10 +539,10 @@ private val destinations = listOf(
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = colors.surface),
                     actions = {
                         if (page != 0) IconButton(onClick = { composeRequest = true }) {
-                            Icon(Icons.AutoMirrored.Outlined.Send, "新建 OkHttp 请求", Modifier.requiredSize(22.dp))
+                            Icon(Icons.AutoMirrored.Outlined.Send, "New OkHttp request", Modifier.requiredSize(22.dp))
                         }
                         if (page == 0) IconButton(onClick = { showHistory = true }) {
-                            BadgedBox(badge = { if (inHistory) Badge() }) { Icon(Icons.Outlined.History, "历史会话") }
+                            BadgedBox(badge = { if (inHistory) Badge() }) { Icon(Icons.Outlined.History, "History") }
                         }
                         IconButton(onClick = { showWebInspector = true }) {
                             BadgedBox(badge = {
@@ -550,7 +550,7 @@ private val destinations = listOf(
                             }) {
                                 Icon(
                                     Icons.Outlined.Computer,
-                                    if (state.webInspectorRunning) "电脑大屏协同，运行中" else "电脑大屏协同",
+                                    if (state.webInspectorRunning) "Desktop Inspector (running)" else "Desktop Inspector",
                                     Modifier.requiredSize(22.dp),
                                 )
                             }
@@ -559,41 +559,41 @@ private val destinations = listOf(
                             var overflow by remember { mutableStateOf(false) }
                             val dismiss = { overflow = false }
                             IconButton(onClick = { overflow = true }) {
-                                Icon(Icons.Outlined.MoreVert, "更多抓包操作")
+                                Icon(Icons.Outlined.MoreVert, "More capture actions")
                             }
                             DropdownMenu(expanded = overflow, onDismissRequest = dismiss) {
-                                if (onEnterPip != null) ActionMenuItem("悬浮小窗 (画中画)",
+                                if (onEnterPip != null) ActionMenuItem("Floating Window (PiP)",
                                     Icons.Outlined.PictureInPictureAlt, dismiss, onClick = onEnterPip)
-                                ActionMenuItem("历史会话 (${state.historySessions.size})", Icons.Outlined.History, dismiss) { showHistory = true }
-                                ActionMenuItem("保存当前会话", Icons.Outlined.Save, dismiss, source.isNotEmpty()) { saveSession(null) }
-                                ActionMenuItem("导入 HAR / JSON", Icons.Outlined.FileOpen, dismiss) { importSessionDoc.launch(importTypes) }
-                                ActionMenuItem("收藏夹 (${state.favorites.size})", Icons.Outlined.StarOutline, dismiss) { showFavorites = true }
-                                ActionMenuItem("高亮与已读规则", Icons.Outlined.Tune, dismiss) { showHighlightRules = true }
-                                ActionMenuItem("自动解密规则 (${state.cryptoRules.count { it.enabled }})", Icons.Outlined.EnhancedEncryption, dismiss) { showCryptoRules = true }
-                                ActionMenuItem("域名拦截 (${state.blockRules.count { it.enabled }})", Icons.Outlined.GppBad, dismiss) { showBlockRules = true }
-                                ActionMenuItem("多选批量操作", Icons.Outlined.Checklist, dismiss, filtered.isNotEmpty()) { multiSelectTrigger++ }
+                                ActionMenuItem("History (${state.historySessions.size})", Icons.Outlined.History, dismiss) { showHistory = true }
+                                ActionMenuItem("Save current session", Icons.Outlined.Save, dismiss, source.isNotEmpty()) { saveSession(null) }
+                                ActionMenuItem("Import HAR / JSON", Icons.Outlined.FileOpen, dismiss) { importSessionDoc.launch(importTypes) }
+                                ActionMenuItem("Favorites (${state.favorites.size})", Icons.Outlined.StarOutline, dismiss) { showFavorites = true }
+                                ActionMenuItem("Highlights & read state", Icons.Outlined.Tune, dismiss) { showHighlightRules = true }
+                                ActionMenuItem("Auto-decrypt rules (${state.cryptoRules.count { it.enabled }})", Icons.Outlined.EnhancedEncryption, dismiss) { showCryptoRules = true }
+                                ActionMenuItem("Domain blocking (${state.blockRules.count { it.enabled }})", Icons.Outlined.GppBad, dismiss) { showBlockRules = true }
+                                ActionMenuItem("Multi-select", Icons.Outlined.Checklist, dismiss, filtered.isNotEmpty()) { multiSelectTrigger++ }
                                 HorizontalDivider()
-                                ActionMenuItem("新建 OkHttp 请求", Icons.AutoMirrored.Outlined.Send, dismiss) { composeRequest = true }
+                                ActionMenuItem("New OkHttp request", Icons.AutoMirrored.Outlined.Send, dismiss) { composeRequest = true }
                                 if (running && target.isNotBlank()) {
-                                    ActionMenuItem("冷重启目标应用", Icons.Outlined.RestartAlt, dismiss) {
+                                    ActionMenuItem("Cold-restart target app", Icons.Outlined.RestartAlt, dismiss) {
                                         vm.relaunchTarget { result ->
-                                            onToast(if (result.isSuccess) "已冷重启目标应用" else "重启失败：${result.exceptionOrNull()?.message}")
+                                            onToast(if (result.isSuccess) "Target app cold-restarted" else "Restart failed: ${result.exceptionOrNull()?.message}")
                                         }
                                     }
                                 }
                                 if (running && target.isBlank()) {
-                                    ActionMenuItem("发送自检请求", Icons.Outlined.NetworkCheck, dismiss) { vm.testRequest() }
+                                    ActionMenuItem("Send self-test request", Icons.Outlined.NetworkCheck, dismiss) { vm.testRequest() }
                                 }
                                 if (state.attachedLibs.isNotEmpty()) {
-                                    ActionMenuItem("查看已挂载 TLS 库", Icons.Outlined.Layers, dismiss) { showLibs = true }
+                                    ActionMenuItem("Attached TLS libraries", Icons.Outlined.Layers, dismiss) { showLibs = true }
                                 }
                                 HorizontalDivider()
-                                ActionMenuItem(if (frozen == null) "暂停实时显示" else "恢复实时显示",
+                                ActionMenuItem(if (frozen == null) "Pause live feed" else "Resume live feed",
                                     if (frozen == null) Icons.Outlined.Pause else Icons.Outlined.PlayArrow, dismiss, enabled = !inHistory, onClick = togglePause)
                                 val canExport = filtered.isNotEmpty() && !preparingExport
-                                ActionMenuItem("导出 HAR 1.2", Icons.Outlined.FileDownload, dismiss, canExport) { export(filtered, ExportFormat.HAR) }
-                                ActionMenuItem("导出 JSON", Icons.Outlined.FileDownload, dismiss, canExport) { export(filtered, ExportFormat.JSON) }
-                                ActionMenuItem("清空实时记录", Icons.Outlined.DeleteOutline, dismiss, !inHistory && source.isNotEmpty()) { confirmClear = true }
+                                ActionMenuItem("Export HAR 1.2", Icons.Outlined.FileDownload, dismiss, canExport) { export(filtered, ExportFormat.HAR) }
+                                ActionMenuItem("Export JSON", Icons.Outlined.FileDownload, dismiss, canExport) { export(filtered, ExportFormat.JSON) }
+                                ActionMenuItem("Clear live records", Icons.Outlined.DeleteOutline, dismiss, !inHistory && source.isNotEmpty()) { confirmClear = true }
                             }
                         }
                     },
@@ -638,17 +638,17 @@ private val destinations = listOf(
                                         autoMarkRead = state.autoMarkRead, readPacketIds = state.readPacketIds,
                                         onSetManualHighlight = vm::setManualHighlight,
                                         onDeletePackets = { ids ->
-                                            runLibraryAction("删除请求", { vm.deletePackets(ids) }) {
+                                            runLibraryAction("Delete requests", { vm.deletePackets(ids) }) {
                                                 frozen = frozen?.filterNot { it.id in ids }
                                                 if (selected?.let(ids::contains) == true) closeDetail()
-                                                onToast("已删除所选请求")
+                                                onToast("Deleted selected requests")
                                             }
                                         },
                                         onBlockDomain = { host ->
                                             vm.addBlockDomain(host).onSuccess { domain ->
                                                 showBlockRules = true
-                                                onToast("已添加拦截域名：$domain")
-                                            }.onFailure { onToast(it.message ?: "无效域名") }
+                                                onToast("Added block rule: $domain")
+                                            }.onFailure { onToast(it.message ?: "Invalid domain") }
                                         },
                                         onComparePackets = { left, right -> diffPair = left to right },
                                         onExportPackets = ::export, multiSelectTrigger = multiSelectTrigger,
@@ -707,16 +707,16 @@ private val destinations = listOf(
     if (confirmClear && !inHistory) AlertDialog(
         onDismissRequest = { confirmClear = false },
         icon = { Icon(Icons.Outlined.DeleteOutline, null) },
-        title = { Text("清空当前记录？") },
-        text = { Text("需要保留的数据可先导出 HAR 或 JSON。清空后，正在运行的抓包会继续收集新记录。") },
-        confirmButton = { TextButton(onClick = { vm.clear(); frozen = null; closeDetail(); confirmClear = false }) { Text("清空记录") } },
-        dismissButton = { TextButton(onClick = { confirmClear = false }) { Text("取消") } },
+        title = { Text("Clear current records?") },
+        text = { Text("Export HAR or JSON first if you want to keep this data. An active capture will keep collecting new records.") },
+        confirmButton = { TextButton(onClick = { vm.clear(); frozen = null; closeDetail(); confirmClear = false }) { Text("Clear records") } },
+        dismissButton = { TextButton(onClick = { confirmClear = false }) { Text("Cancel") } },
     )
     if (state.message.isNotEmpty()) AlertDialog(
         onDismissRequest = vm::dismissMessage,
-        title = { Text("抓包引擎提示") },
+        title = { Text("Capture Engine Notice") },
         text = { Text(state.message.take(1800), style = MaterialTheme.typography.bodySmall) },
-        confirmButton = { TextButton(onClick = vm::dismissMessage) { Text("关闭") } },
-        dismissButton = { TextButton(onClick = { vm.dismissMessage(); closeDetail(); page = 3 }) { Text("检查设置") } },
+        confirmButton = { TextButton(onClick = vm::dismissMessage) { Text("Close") } },
+        dismissButton = { TextButton(onClick = { vm.dismissMessage(); closeDetail(); page = 3 }) { Text("Check settings") } },
     )
 }

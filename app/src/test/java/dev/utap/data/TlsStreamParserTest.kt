@@ -29,21 +29,21 @@ class TlsStreamParserTest {
         p.accept(chunk(frame(1,5,3,byteArrayOf(0x82.toByte(),0xbe.toByte())),2))
         assertEquals("dynamic.test",packets.values.first {it.streamId==3}.host)
         p.accept(chunk(frame(1,5,3,byteArrayOf(0x82.toByte(),0xbe.toByte())),conn="other"))
-        assertEquals("未知目标",packets.values.last().host)
+        assertEquals("Unknown host",packets.values.last().host)
         assertTrue(packets.values.last().decodingNote.contains("HPACK"))
     }
     @Test fun midConnectionNeverReusesPossiblyWrongDynamicIndex() {
         val packets=linkedMapOf<Long,Packet>();val p=TlsStreamParser({packets[it.id]=it})
         p.accept(chunk(frame(1,5,1,literal(0x41,"inserted.test")),started=false))
         p.accept(chunk(frame(1,5,3,byteArrayOf(0xbe.toByte())),2,started=false))
-        assertEquals("未知目标",packets.values.last().host)
+        assertEquals("Unknown host",packets.values.last().host)
         assertTrue(packets.values.last().decodingNote.contains("HPACK"))
     }
     @Test fun sequenceGapInvalidatesHpackAndDoesNotMixStreams() {
         val packets=linkedMapOf<Long,Packet>();val p=TlsStreamParser({packets[it.id]=it})
         p.accept(chunk(frame(1,5,1,literal(0x41,"known.test"))))
         p.accept(chunk(frame(1,5,3,byteArrayOf(0xbe.toByte())),4))
-        assertEquals("未知目标",packets.values.last().host)
+        assertEquals("Unknown host",packets.values.last().host)
         assertTrue(packets.values.last().decodingNote.contains("HPACK"))
     }
     @Test fun handlesPrefaceInSeparateFragments() {
@@ -94,7 +94,7 @@ class TlsStreamParserTest {
         p.flush()
         val result=packets.values.single()
         assertEquals("TLS",result.protocol)
-        assertTrue(result.decodingNote.contains("未取得协议起始位置"))
+        assertTrue(result.decodingNote.contains("Protocol start not captured"))
         assertTrue(result.bytes>=96)
     }
 
@@ -202,7 +202,7 @@ class TlsStreamParserTest {
         assertEquals("settings.test", packets.last().host)
         parser.accept(chunk(frame(4, 0, 0, setting(1, 4096)), seq = 3, read = true))
         parser.accept(chunk(frame(1, 5, 9, update64k + dynamic62), seq = 5))
-        assertEquals("未知目标", packets.last().host)
+        assertEquals("Unknown host", packets.last().host)
         assertTrue(packets.last().decodingNote.contains("HPACK"))
     }
 
@@ -251,14 +251,14 @@ class TlsStreamParserTest {
         parser.accept(chunk(frame(1, 5, 1, block), started = false))
         assertEquals("GET", packets.last().method)
         assertEquals("/v1/feed", packets.last().path)
-        assertTrue(packets.last().decodingNote.contains("1 项 HPACK"))
+        assertTrue(packets.last().decodingNote.contains("1 HPACK"))
         parser.accept(chunk(frame(1, 5, 1, byteArrayOf(0x88.toByte())), read = true, started = false))
         assertEquals(200, packets.last().status)
-        assertTrue(packets.last().decodingNote.contains("1 项 HPACK"))
+        assertTrue(packets.last().decodingNote.contains("1 HPACK"))
         parser.accept(chunk(frame(1, 5, 3, dynamic62), seq = 2, started = false))
-        assertEquals("未知目标", packets.last().host)
+        assertEquals("Unknown host", packets.last().host)
         assertEquals("HTTP/2 stream 3", packets.last().path)
-        assertTrue(packets.last().decodingNote.contains("1 项 HPACK"))
+        assertTrue(packets.last().decodingNote.contains("1 HPACK"))
     }
 
     @Test fun partialHpackSkipsDynamicNamesAndReadsHuffmanAndNeverIndexedLiterals() {
@@ -278,7 +278,7 @@ class TlsStreamParserTest {
         parser.accept(chunk(frame(1, 5, 3, host), seq = 2, started = false))
         parser.accept(chunk(frame(1, 5, 5, dynamic62), seq = 3, started = false))
         parser.accept(chunk(frame(1, 5, 1, dynamic62), conn = "10:ssl:nextbirth", started = false))
-        assertEquals(listOf("auth.test", "host.test", "sni.test", "未知目标"), packets.map { it.host })
+        assertEquals(listOf("auth.test", "host.test", "sni.test", "Unknown host"), packets.map { it.host })
     }
 
     @Test fun parsesNativeSniWithoutRequiringItOnLegacyEvents() {
@@ -308,9 +308,9 @@ class TlsStreamParserTest {
         parser.accept(chunk(frame(1, 5, 3, dynamic62), seq = 2, read = true))
         parser.flush()
         val stream = packets.values.single { it.streamId == 3 }
-        assertEquals("未知目标", stream.host)
+        assertEquals("Unknown host", stream.host)
         assertEquals(201, stream.status)
-        assertTrue(stream.decodingNote.contains("1 项 HPACK"))
+        assertTrue(stream.decodingNote.contains("1 HPACK"))
         assertTrue(packets.values.single { it.protocol == "TLS" }.decodingNote.contains("99"))
     }
 
@@ -323,6 +323,6 @@ class TlsStreamParserTest {
         assertEquals("x: a\nb", packets.last().requestHeaders)
         parser.accept(chunk(frame(1, 5, 3, sameName), seq = 2, started = false))
         assertTrue(packets.last().requestHeaders.isEmpty())
-        assertTrue(packets.last().decodingNote.contains("1 项 HPACK"))
+        assertTrue(packets.last().decodingNote.contains("1 HPACK"))
     }
 }

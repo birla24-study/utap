@@ -18,7 +18,7 @@ class Http2InspectionTest {
     @Test fun cannotGuessMissingDynamicHpackState() {
         val result = Http2Inspection.inspect(frame(1, 5, 3, byteArrayOf(0xff.toByte(), 0x01)))!!
         assertNull(result.host); assertNull(result.path)
-        assertTrue(result.headerText.contains("压缩上下文"))
+        assertTrue(result.headerText.contains("HPACK context"))
     }
     @Test fun refusesHttp1AndIncompleteFrames() {
         assertNull(Http2Inspection.inspect("HTTP/1.1 200 OK\r\n".toByteArray()))

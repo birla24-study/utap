@@ -95,7 +95,7 @@ class RequestCryptoTest {
 
     @Test fun invalidKeyAndRulesRoundTrip() {
         val failure = RequestCryptoEngine.decryptBytes(ByteArray(16), base.copy(key = "short")).exceptionOrNull()
-        assertTrue(failure?.message.orEmpty().contains("密钥长度"))
+        assertTrue(failure?.message.orEmpty().contains("key length"))
         val custom = base.copy(id = "two", name = "规则 \"二\"", enabled = false, scope = CryptoScope.RESPONSE,
             mode = AesMode.GCM, keyEncoding = CryptoEncoding.HEX, ivEncoding = CryptoEncoding.BASE64,
             isRegex = true, ivFromPrefix = true, inputEncoding = CryptoEncoding.HEX, jsonFieldPath = "a.b")

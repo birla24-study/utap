@@ -16,23 +16,23 @@ class BodyInspectionTest {
     @Test fun brotliJsonPreview() {
         val compressed=Base64.getDecoder().decode("CwWAeyJvayI6dHJ1ZX0D")
         assertTrue(BodyInspection.preview(compressed,"content-encoding: br").contains("\"ok\": true"))
-        assertTrue(runCatching {BodyInspection.transform("Base64 解码","%%%").isEmpty()}.isFailure)
+        assertTrue(runCatching {BodyInspection.transform("Base64 Decode","%%%").isEmpty()}.isFailure)
     }
     @Test fun boundsDecompression() {
         val output=BodyInspection.preview(gzip(ByteArray(BodyInspection.LIMIT+1)),"content-encoding: gzip")
-        assertTrue(output.contains("超过 1 MB"))
+        assertTrue(output.contains("exceeds 1 MB"))
     }
     @Test fun grpcDecodesGzipEnvelopeAndProtobufFields() {
         val payload=gzip(byteArrayOf(8,42,18,2,111,107))
         val frame=byteArrayOf(1,0,0,0,payload.size.toByte())+payload
         val text=BodyInspection.preview(frame,"content-type: application/grpc\ngrpc-encoding: gzip")
-        assertTrue(text.contains("字段 1: 42"));assertTrue(text.contains("字段 2: \"ok\""))
-        assertTrue(BodyInspection.grpc(frame.copyOfRange(0,6),true).contains("未完整"))
+        assertTrue(text.contains("Field 1: 42"));assertTrue(text.contains("Field 2: \"ok\""))
+        assertTrue(BodyInspection.grpc(frame.copyOfRange(0,6),true).contains("incomplete"))
     }
     @Test fun conversionsAndInvalidInputAreExplicit() {
-        val encoded=BodyInspection.transform("Base64 编码","测试")
-        assertEquals("测试",BodyInspection.transform("Base64 解码",encoded))
-        assertEquals("a+b c",BodyInspection.transform("URL 解码","a%2Bb+c"))
+        val encoded=BodyInspection.transform("Base64 Encode","测试")
+        assertEquals("测试",BodyInspection.transform("Base64 Decode",encoded))
+        assertEquals("a+b c",BodyInspection.transform("URL Decode","a%2Bb+c"))
         assertTrue(runCatching {BodyInspection.pretty("not json")}.isFailure)
         assertTrue(BodyInspection.hex(byteArrayOf(0,-1,65)).contains("00 ff 41"))
     }

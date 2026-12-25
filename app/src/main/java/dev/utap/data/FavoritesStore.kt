@@ -84,7 +84,7 @@ class FavoritesStore(private val file: File) {
             write(items)
             added
         }
-    }.recoverCatching { throw IllegalArgumentException("收藏导入失败：${it.message}", it) }
+    }.recoverCatching { throw IllegalArgumentException("Favorites import failed: ${it.message}", it) }
 
     private companion object { val lock = Any() }
 }

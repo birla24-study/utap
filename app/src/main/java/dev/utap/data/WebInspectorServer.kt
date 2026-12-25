@@ -86,7 +86,7 @@ class WebInspectorServer(
                 if (req.path == "/" || req.path == "/index.html") {
                     writeResponse(output, 401, "Unauthorized", "text/html; charset=utf-8", LOGIN_HTML.toByteArray(Charsets.UTF_8))
                 } else {
-                    writeJson(output, 401, JSONObject().put("error", "无效或缺失访问口令 (token)").toString())
+                    writeJson(output, 401, JSONObject().put("error", "Invalid or missing access token").toString())
                 }
                 return
             }
@@ -131,7 +131,7 @@ class WebInspectorServer(
                     val id = query["id"]?.toLongOrNull()
                     val p = if (id == null) null else packetsProvider().firstOrNull { it.id == id }
                     if (p == null) {
-                        writeJson(output, 404, JSONObject().put("error", "未找到对应报文").toString())
+                        writeJson(output, 404, JSONObject().put("error", "Packet not found").toString())
                     } else {
                         val reqBytes = runCatching { Base64.getDecoder().decode(p.requestBodyBase64) }.getOrDefault(byteArrayOf())
                         val respBytes = runCatching { Base64.getDecoder().decode(p.responseBodyBase64) }.getOrDefault(byteArrayOf())
@@ -179,7 +179,7 @@ class WebInspectorServer(
                                 } catch (e: IllegalArgumentException) {
                                     // A malformed imported body must not hide the packet detail.
                                     code.put(key, JSONObject.NULL)
-                                    put("codeError", e.message ?: "无法生成代码")
+                                    put("codeError", e.message ?: "Unable to generate code")
                                 }
                             }
                             put("code", code)
@@ -406,7 +406,7 @@ class WebInspectorServer(
         }.getOrDefault(emptyList())
 
         private const val LOGIN_HTML = """<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>uTap Web Inspector</title>
 <style>
 body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0f141c;color:#e5eaf3;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
@@ -415,14 +415,14 @@ h1{margin:0 0 8px;font-size:20px}p{margin:0 0 18px;color:#93a1b8;font-size:13px;
 input{width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:1px solid #334157;background:#0f141c;color:#fff;font-size:15px;letter-spacing:2px;text-transform:uppercase;margin-bottom:12px}
 button{width:100%;padding:10px;border:0;border-radius:10px;background:#3b82f6;color:#fff;font-size:14px;font-weight:600;cursor:pointer}
 button:hover{background:#2563eb}
-</style></head><body><div class="card"><h1>uTap 电脑协同面板</h1>
-<p>请输入手机端显示的 6 位访问口令以查看实时抓包流量。</p>
+</style></head><body><div class="card"><h1>uTap Desktop Inspector</h1>
+<p>Enter the 6-digit access token shown on your phone to view live captured traffic.</p>
 <form onsubmit="event.preventDefault();location.href='/?token='+encodeURIComponent(document.getElementById('t').value.trim().toUpperCase())">
-<input id="t" placeholder="6 位访问口令" autocomplete="off" autofocus required><button type="submit">进入实时面板</button></form>
+<input id="t" placeholder="6-digit token" autocomplete="off" autofocus required><button type="submit">Open Live Inspector</button></form>
 </div></body></html>"""
 
         private const val INSPECTOR_HTML = """<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>uTap Web Inspector</title>
 <style>
 :root{--bg:#0d1117;--panel:#151b24;--panel2:#1b2330;--border:#263042;--text:#e6edf7;--muted:#8b9bb4;--blue:#4f8cff;--green:#22c55e;--amber:#f59e0b;--red:#ef4444;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
@@ -463,26 +463,26 @@ pre{margin:0;padding:12px;background:var(--panel);border:1px solid var(--border)
 <div class="app">
 <header>
   <div class="brand"><span id="dot" class="dot"></span> uTap Inspector</div>
-  <span id="statusText" style="color:var(--muted)">连接中…</span>
+  <span id="statusText" style="color:var(--muted)">Connecting…</span>
   <div class="spacer"></div>
-  <button id="pauseBtn" onclick="togglePause()">暂停刷新</button>
-  <button onclick="downloadFile('/api/har')">导出 HAR</button>
-  <button onclick="downloadFile('/api/json')">导出 JSON</button>
-  <button onclick="clearAll()">清空</button>
+  <button id="pauseBtn" onclick="togglePause()">Pause</button>
+  <button onclick="downloadFile('/api/har')">Export HAR</button>
+  <button onclick="downloadFile('/api/json')">Export JSON</button>
+  <button onclick="clearAll()">Clear</button>
 </header>
 <div class="toolbar">
-  <input id="q" placeholder="搜索域名、路径、应用、状态码…" oninput="filtersChanged()">
-  <input id="hostSel" list="hosts" placeholder="全部域名" oninput="filtersChanged()"><datalist id="hosts"></datalist>
-  <select id="methodSel" onchange="filtersChanged()"><option value="">全部方法</option><option>GET</option><option>POST</option><option>PUT</option><option>PATCH</option><option>DELETE</option></select>
-  <select id="statusSel" onchange="filtersChanged()"><option value="">全部状态</option><option value="2">2xx</option><option value="3">3xx</option><option value="4">4xx</option><option value="5">5xx</option></select>
-  <label><input type="checkbox" id="issues" onchange="filtersChanged()"> 仅异常</label>
-  <span id="countText" style="color:var(--muted);margin-left:auto">0 条</span>
+  <input id="q" placeholder="Search host, path, app, status…" oninput="filtersChanged()">
+  <input id="hostSel" list="hosts" placeholder="All hosts" oninput="filtersChanged()"><datalist id="hosts"></datalist>
+  <select id="methodSel" onchange="filtersChanged()"><option value="">All methods</option><option>GET</option><option>POST</option><option>PUT</option><option>PATCH</option><option>DELETE</option></select>
+  <select id="statusSel" onchange="filtersChanged()"><option value="">All statuses</option><option value="2">2xx</option><option value="3">3xx</option><option value="4">4xx</option><option value="5">5xx</option></select>
+  <label><input type="checkbox" id="issues" onchange="filtersChanged()"> Issues only</label>
+  <span id="countText" style="color:var(--muted);margin-left:auto">0 req</span>
 </div>
 <div class="main">
   <div class="list-pane">
-    <table><thead><tr><th style="width:68px">方法</th><th style="width:60px">状态</th><th style="width:32%">域名</th><th>路径</th><th style="width:64px">类型</th><th style="width:74px">大小</th><th style="width:70px">耗时</th></tr></thead><tbody id="tbody"></tbody></table>
+    <table><thead><tr><th style="width:68px">Method</th><th style="width:60px">Status</th><th style="width:32%">Host</th><th>Path</th><th style="width:64px">Type</th><th style="width:74px">Size</th><th style="width:70px">Time</th></tr></thead><tbody id="tbody"></tbody></table>
   </div>
-  <div class="detail-pane" id="detailPane"><div class="empty">点击左侧任意请求查看详情</div></div>
+  <div class="detail-pane" id="detailPane"><div class="empty">Select a request on the left to view details</div></div>
 </div>
 </div>
 <script>
@@ -523,13 +523,13 @@ async function poll(force=false){
     if(version!==pollVersion) return;
     const live=st.status==="RUNNING";
     document.getElementById("dot").className="dot"+(live?" live":"");
-    document.getElementById("statusText").textContent=(live?"捕获中":"已停止")+(st.targetLabel?" · "+st.targetLabel:" · 全部应用")+" · "+pd.total+" 条 · "+fmtBytes(st.totalBytes||0);
+    document.getElementById("statusText").textContent=(live?"Capturing":"Stopped")+(st.targetLabel?" · "+st.targetLabel:" · All apps")+" · "+pd.total+" req · "+fmtBytes(st.totalBytes||0);
     packets=pd.packets||[];
     packets.forEach(p=>{if(p.host) hostOptions.add(p.host);});
     document.getElementById("hosts").innerHTML=[...hostOptions].sort().map(h=>'<option value="'+esc(h)+'"></option>').join("");
-    document.getElementById("countText").textContent=packets.length+" / "+pd.total+" 条";
+    document.getElementById("countText").textContent=packets.length+" / "+pd.total+" req";
     renderList();
-  }catch(e){document.getElementById("statusText").textContent="连接断开，重试中…";}
+  }catch(e){document.getElementById("statusText").textContent="Disconnected, retrying…";}
 }
 function renderList(){
   document.getElementById("tbody").innerHTML=packets.map(p=>'<tr class="'+(p.idText===selectedId?'selected':'')+'" data-id="'+esc(p.idText)+'" onclick="selectPacket(this.dataset.id)">'
@@ -552,67 +552,67 @@ async function selectPacket(id){
 }
 function renderDetail(){
   const p=selectedDetail, pane=document.getElementById("detailPane");
-  if(!p){pane.innerHTML='<div class="empty">点击左侧任意请求查看详情</div>';return;}
+  if(!p){pane.innerHTML='<div class="empty">Select a request on the left to view details</div>';return;}
   const frames=p.webSocketMessages||[];
   if(activeTab==="ws" && !frames.length) activeTab="resp";
   let body="";
   if(activeTab==="req"){
     body=(p.requestHeaders?'<details open><summary>Request Headers</summary><pre>'+esc(p.requestHeaders)+'</pre></details>':'')
-      +'<div><div style="color:var(--muted);margin-bottom:6px">Request Body · '+fmtBytes(p.requestSize||0)+(p.requestMime?' · '+esc(p.requestMime):'')+'</div><pre>'+esc(p.requestBody||'（正文为空）')+'</pre></div>';
+      +'<div><div style="color:var(--muted);margin-bottom:6px">Request Body · '+fmtBytes(p.requestSize||0)+(p.requestMime?' · '+esc(p.requestMime):'')+'</div><pre>'+esc(p.requestBody||'(Empty body)')+'</pre></div>';
   } else if(activeTab==="resp"){
     body=(p.responseHeaders?'<details><summary>Response Headers</summary><pre>'+esc(p.responseHeaders)+'</pre></details>':'')
-      +'<div><div style="color:var(--muted);margin-bottom:6px">Response Body · '+fmtBytes(p.responseSize||0)+(p.responseMime?' · '+esc(p.responseMime):'')+'</div><pre>'+esc(p.responseBody||'（正文为空）')+'</pre></div>';
+      +'<div><div style="color:var(--muted);margin-bottom:6px">Response Body · '+fmtBytes(p.responseSize||0)+(p.responseMime?' · '+esc(p.responseMime):'')+'</div><pre>'+esc(p.responseBody||'(Empty body)')+'</pre></div>';
   } else if(activeTab==="ws"){
-    body=frames.map(m=>'<details open><summary>'+(m.outgoing?'↑ 发送':'↓ 接收')+' · '+esc(m.opcodeName)
-      +' · '+fmtBytes(m.byteCount)+(m.truncated?' · 截断':'')+'</summary><pre>'+esc(m.textPreview)+'</pre></details>').join('');
+    body=frames.map(m=>'<details open><summary>'+(m.outgoing?'↑ Out':'↓ In')+' · '+esc(m.opcodeName)
+      +' · '+fmtBytes(m.byteCount)+(m.truncated?' · Truncated':'')+'</summary><pre>'+esc(m.textPreview)+'</pre></details>').join('');
   } else if(activeTab==="cookies"){
     body=["request","response"].map(key=>'<details open><summary>'+key+' Cookies</summary><pre>'+
-      esc(p.cookies[key].length?JSON.stringify(p.cookies[key],null,2):'（无 Cookie）')+'</pre></details>').join('');
+      esc(p.cookies[key].length?JSON.stringify(p.cookies[key],null,2):'(No cookies)')+'</pre></details>').join('');
   } else if(activeTab==="replay"){
-    body='<pre>'+esc(p.replayText||'点击“重发请求”查看响应')+'</pre>';
+    body='<pre>'+esc(p.replayText||'Click "Replay" to view response')+'</pre>';
   } else {
     body='<div class="meta-grid">'
-      +'<div class="meta-k">应用</div><div>'+esc(p.app)+' ('+esc(p.packageName)+')</div>'
+      +'<div class="meta-k">App</div><div>'+esc(p.app)+' ('+esc(p.packageName)+')</div>'
       +'<div class="meta-k">UID / PID</div><div>'+esc(p.uid)+' / '+esc(p.pid)+'</div>'
-      +'<div class="meta-k">协议 / Stream</div><div>'+esc(p.protocol)+(p.streamId!=null?' · stream '+p.streamId:'')+'</div>'
-      +'<div class="meta-k">耗时 / 流量</div><div>'+(p.durationMs!=null?p.durationMs+' ms':'-')+' · '+fmtBytes(p.bytes)+'</div>'
-      +'<div class="meta-k">连接 ID</div><div style="font-family:var(--mono)">'+esc(p.connectionId)+'</div>'
-      +'</div><select aria-label="代码语言" onchange="language=this.value;renderDetail()">'
+      +'<div class="meta-k">Protocol / Stream</div><div>'+esc(p.protocol)+(p.streamId!=null?' · stream '+p.streamId:'')+'</div>'
+      +'<div class="meta-k">Time / Size</div><div>'+(p.durationMs!=null?p.durationMs+' ms':'-')+' · '+fmtBytes(p.bytes)+'</div>'
+      +'<div class="meta-k">Connection ID</div><div style="font-family:var(--mono)">'+esc(p.connectionId)+'</div>'
+      +'</div><select aria-label="Code language" onchange="language=this.value;renderDetail()">'
       +Object.entries({curl:'cURL',python:'Python',fetch:'JS Fetch',okhttp:'Kotlin OkHttp',raw:'Raw'}).map(([key,label])=>
         '<option value="'+key+'" '+(language===key?'selected':'')+'>'+label+'</option>').join('')
-      +'</select> <button '+(p.code[language]==null?'disabled':'')+' onclick="copyText(selectedDetail.code[language],this)">复制代码</button><pre>'
+      +'</select> <button '+(p.code[language]==null?'disabled':'')+' onclick="copyText(selectedDetail.code[language],this)">Copy code</button><pre>'
       +esc(p.code[language]??p.codeError)+'</pre>';
   }
   pane.innerHTML='<div class="detail-head">'
     +'<div class="detail-actions"><span class="badge '+statusCls(p.status)+'">'+(p.status??'-')+'</span><b class="'+methodCls(p.method)+'">'+esc(p.method)+'</b><span>'+esc(p.protocol)+'</span><div class="spacer"></div>'
-    +'<button onclick="copyText(selectedDetail.url,this)">复制 URL</button>'
-    +'<button class="primary" onclick="replayPacket()" '+(p.replaying?'disabled':'')+'>重发请求</button>'
-    +'<button onclick="copyText(activeTab===\'req\'?selectedDetail.requestBody:selectedDetail.responseBody,this)">复制正文</button></div>'
+    +'<button onclick="copyText(selectedDetail.url,this)">Copy URL</button>'
+    +'<button class="primary" onclick="replayPacket()" '+(p.replaying?'disabled':'')+'>Replay</button>'
+    +'<button onclick="copyText(activeTab===\'req\'?selectedDetail.requestBody:selectedDetail.responseBody,this)">Copy body</button></div>'
     +'<div class="detail-url">'+esc(p.url)+'</div></div>'
     +'<div class="tabs">'
-    +'<div class="tab '+(activeTab==="resp"?"active":"")+'" onclick="activeTab=\'resp\';renderDetail()">响应</div>'
+    +'<div class="tab '+(activeTab==="resp"?"active":"")+'" onclick="activeTab=\'resp\';renderDetail()">Response</div>'
     +(frames.length?'<div class="tab '+(activeTab==="ws"?"active":"")+'" onclick="activeTab=\'ws\';renderDetail()">WebSocket ('+frames.length+')</div>':'')
-    +'<div class="tab '+(activeTab==="req"?"active":"")+'" onclick="activeTab=\'req\';renderDetail()">请求</div>'
-    +'<div class="tab '+(activeTab==="info"?"active":"")+'" onclick="activeTab=\'info\';renderDetail()">信息 & 代码</div>'
+    +'<div class="tab '+(activeTab==="req"?"active":"")+'" onclick="activeTab=\'req\';renderDetail()">Request</div>'
+    +'<div class="tab '+(activeTab==="info"?"active":"")+'" onclick="activeTab=\'info\';renderDetail()">Info & Code</div>'
     +'<div class="tab '+(activeTab==="cookies"?"active":"")+'" onclick="activeTab=\'cookies\';renderDetail()">Cookies</div>'
-    +'<div class="tab '+(activeTab==="replay"?"active":"")+'" onclick="activeTab=\'replay\';renderDetail()">重发响应</div>'
+    +'<div class="tab '+(activeTab==="replay"?"active":"")+'" onclick="activeTab=\'replay\';renderDetail()">Replay Response</div>'
     +'</div><div class="detail-body">'
-    +(p.truncated?'<div class="warn">提示：该报文已触发截断上限。</div>':'')
+    +(p.truncated?'<div class="warn">Note: this packet hit the truncation limit.</div>':'')
     +(p.decodingNote?'<div class="warn">'+esc(p.decodingNote)+'</div>':'')
     +body+'</div>';
 }
 async function replayPacket(){
   const detail=selectedDetail;
   if(!detail || detail.replaying) return;
-  detail.replaying=true; detail.replayText="正在重发…"; activeTab="replay"; renderDetail();
+  detail.replaying=true; detail.replayText="Replaying…"; activeTab="replay"; renderDetail();
   try{
     const response=await fetch("/api/replay",{method:"POST",headers:{...H(),"Content-Type":"application/json"},
       body:JSON.stringify({id:detail.idText})});
     const r=await response.json();
     if(!response.ok) throw Error(r.error||response.statusText);
     detail.replayText=[r.statusCode?[r.protocol,r.statusCode,r.statusMessage].join(" "):"",r.durationMs+" ms",r.finalUrl,
-      r.error,r.truncated?"响应已截断":"",r.headersText,r.bodyPreview].filter(Boolean).join("\n\n");
-  }catch(e){detail.replayText="重发失败："+e.message;}
+      r.error,r.truncated?"Response truncated":"",r.headersText,r.bodyPreview].filter(Boolean).join("\n\n");
+  }catch(e){detail.replayText="Replay failed: "+e.message;}
   finally{detail.replaying=false;if(selectedDetail===detail) renderDetail();}
 }
 async function copyText(t,btn){
@@ -623,11 +623,11 @@ async function copyText(t,btn){
       field=document.createElement("textarea");field.value=t||"";document.body.append(field);field.select();
       if(!document.execCommand("copy")) throw Error();
     }
-    btn.textContent="已复制";
-  }catch(e){btn.textContent="复制失败";}
+    btn.textContent="Copied";
+  }catch(e){btn.textContent="Copy failed";}
   finally{if(field) field.remove();}
 }
-function togglePause(){paused=!paused;document.getElementById("pauseBtn").textContent=paused?"恢复刷新":"暂停刷新";}
+function togglePause(){paused=!paused;document.getElementById("pauseBtn").textContent=paused?"Resume":"Pause";}
 function downloadFile(ep){const params=filters();params.set("token",TOKEN);location.href=ep+"?"+params;}
 async function clearAll(){await fetch("/api/clear",{method:"POST",headers:H()});selectedId=null;selectedDetail=null;renderDetail();hostOptions.clear();poll(true);}
 async function refreshLoop(){try{await poll();}finally{setTimeout(refreshLoop,1200);}}

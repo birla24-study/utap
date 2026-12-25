@@ -5,8 +5,8 @@ import java.util.Base64
 
 /** A viewer override never changes the retained bytes. */
 enum class BodyKind(val label: String) {
-    JSON("JSON"), XML("XML"), HTML("HTML"), IMAGE("图片"), FORM("表单"), MULTIPART("Multipart"),
-    NDJSON("JSON Lines"), SSE("SSE"), GRPC("gRPC"), PROTOBUF("Protobuf"), TEXT("文本"), BINARY("二进制")
+    JSON("JSON"), XML("XML"), HTML("HTML"), IMAGE("Image"), FORM("Form"), MULTIPART("Multipart"),
+    NDJSON("JSON Lines"), SSE("SSE"), GRPC("gRPC"), PROTOBUF("Protobuf"), TEXT("Text"), BINARY("Binary")
 }
 data class PreparedBody(val bytes: ByteArray, val text: String, val kind: BodyKind, val mime: String, val charset: String, val error: String = "")
 
@@ -58,7 +58,7 @@ object BodyPreview {
             bytes.size>=12 && bytes.copyOfRange(0,4).toString(Charsets.US_ASCII)=="RIFF" && bytes.copyOfRange(8,12).toString(Charsets.US_ASCII)=="WEBP" -> "image/webp"
             else -> ""
         }
-        return PreparedBody(bytes,text,if(signature.isNotEmpty()) BodyKind.IMAGE else kind(headers,text.take(512)),mime.ifBlank {signature},charset(headers).name(),decoded.exceptionOrNull()?.let {"正文解压失败或不完整：${it.message}"}.orEmpty())
+        return PreparedBody(bytes,text,if(signature.isNotEmpty()) BodyKind.IMAGE else kind(headers,text.take(512)),mime.ifBlank {signature},charset(headers).name(),decoded.exceptionOrNull()?.let {"Body decompression failed or incomplete: ${it.message}"}.orEmpty())
     }
     data class Field(val name: String,val value: String)
     fun parameters(encoded: String, charset: Charset=Charsets.UTF_8): List<Field> = if(encoded.isBlank()) emptyList() else encoded.split('&').take(1000).map {
@@ -66,19 +66,19 @@ object BodyPreview {
         Field(decode(it.substringBefore('=')),decode(it.substringAfter('=',"")))
     }
     fun multipart(body: PreparedBody,headers: String): List<Field> {
-        val boundary=Regex("(?i)boundary=(?:\"([^\"]+)\"|([^;\\s]+))").find(header(headers,"content-type"))?.let {it.groupValues[1].ifBlank {it.groupValues[2]}} ?: error("缺少 Multipart boundary")
-        require(boundary.length<=200) {"boundary 过长"}
+        val boundary=Regex("(?i)boundary=(?:\"([^\"]+)\"|([^;\\s]+))").find(header(headers,"content-type"))?.let {it.groupValues[1].ifBlank {it.groupValues[2]}} ?: error("Missing Multipart boundary")
+        require(boundary.length<=200) {"Boundary is too long"}
         // ISO-8859-1 preserves a one-to-one byte mapping, including uploaded files.
         return body.bytes.toString(Charsets.ISO_8859_1).split("--$boundary").drop(1).take(100).mapNotNull { part ->
             val end=part.indexOf("\r\n\r\n");if(end<0) return@mapNotNull null
             val head=part.substring(0,end);val raw=part.substring(end+4).removeSuffix("\r\n").toByteArray(Charsets.ISO_8859_1)
-            val name=Regex("(?:^|;)\\s*name=\"([^\"]*)\"").find(header(head.trimStart(),"content-disposition"))?.groupValues?.get(1) ?: "未命名字段"
+            val name=Regex("(?:^|;)\\s*name=\"([^\"]*)\"").find(header(head.trimStart(),"content-disposition"))?.groupValues?.get(1) ?: "Unnamed field"
             val file=Regex("filename=\"([^\"]*)\"").find(head)?.groupValues?.get(1)
             Field(name,if(file!=null) "$file · ${raw.size} bytes\n${header(head.trimStart(),"content-type")}" else text(raw,head))
         }
     }
     fun xml(text: String): String {
-        require(!text.contains("<!DOCTYPE",true) && !text.contains("<!ENTITY",true)) {"XML 预览不解析 DTD 或外部实体"}
+        require(!text.contains("<!DOCTYPE",true) && !text.contains("<!ENTITY",true)) {"XML preview does not parse DTD or external entities"}
         val factory=javax.xml.parsers.DocumentBuilderFactory.newInstance().apply {isNamespaceAware=true;isExpandEntityReferences=false}
         val parser=factory.newDocumentBuilder()
         parser.setErrorHandler(object: org.xml.sax.helpers.DefaultHandler() {override fun fatalError(e: org.xml.sax.SAXParseException) {throw e}})
@@ -99,7 +99,7 @@ object BodyPreview {
         BodyKind.SSE -> body.text.replace("\r\n","\n").split("\n\n").filter {it.isNotBlank()}.take(500).mapIndexed {i,event ->
             val data=event.lineSequence().filter {it.startsWith("data:")}.joinToString("\n") {it.substringAfter(':').removePrefix(" ")}
             val info=event.lineSequence().filterNot {it.startsWith("data:")}.joinToString("\n")
-            "事件 ${i+1}\n$info\n"+(if(data.trim()=="[DONE]") data else runCatching {BodyInspection.pretty(data)}.getOrDefault(data))
+            "Event ${i+1}\n$info\n"+(if(data.trim()=="[DONE]") data else runCatching {BodyInspection.pretty(data)}.getOrDefault(data))
         }.joinToString("\n\n")
         BodyKind.FORM -> parameters(body.text,charset(headers)).joinToString("\n") {"${it.name}: ${it.value}"}
         BodyKind.MULTIPART -> multipart(body,headers).joinToString("\n\n") {"${it.name}\n${it.value}"}

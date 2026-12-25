@@ -9,7 +9,7 @@ import java.nio.file.StandardCopyOption
 import java.util.UUID
 
 enum class HistoryRetention(val label: String, val days: Int) {
-    MANUAL("手动保存", 0), DAYS_7("自动保留 7 天", 7), DAYS_30("自动保留 30 天", 30), FOREVER("自动永久保留", -1)
+    MANUAL("Manual save", 0), DAYS_7("Auto-keep 7 days", 7), DAYS_30("Auto-keep 30 days", 30), FOREVER("Auto-keep forever", -1)
 }
 
 data class CaptureSessionMeta(
@@ -45,7 +45,7 @@ class CaptureHistoryStore(private val baseDir: File) {
     private val stagedPackets = File(baseDir, ".pending-packets")
 
     private fun packetFile(id: String): File {
-        require(id.matches(Regex("[a-zA-Z0-9_-]+"))) { "历史记录 ID 无效" }
+        require(id.matches(Regex("[a-zA-Z0-9_-]+"))) { "Invalid history session ID" }
         return File(baseDir, "session_$id.json")
     }
 
@@ -102,13 +102,13 @@ class CaptureHistoryStore(private val baseDir: File) {
         autoSaved: Boolean, existingId: String? = null,
     ): CaptureSessionMeta = synchronized(lock) {
         val sessions = readIndex()
-        val old = existingId?.let { id -> sessions.firstOrNull { it.id == id } ?: error("历史记录不存在") }
+        val old = existingId?.let { id -> sessions.firstOrNull { it.id == id } ?: error("History session not found") }
         val now = System.currentTimeMillis()
         val meta = CaptureSessionMeta(old?.id ?: UUID.randomUUID().toString(), name, old?.createdAtMs ?: now, now,
             targetLabel, targetPackage, packets.size, packets.sumOf { it.bytes }, autoSaved)
         val others = sessions.filterNot { it.id == meta.id }
         val removed = if (others.size >= MAX_SESSIONS) {
-            listOf(others.lastOrNull { it.autoSaved }?.id ?: error("历史记录已满，请先删除手动保存的记录"))
+            listOf(others.lastOrNull { it.autoSaved }?.id ?: error("History is full. Delete a manually saved session first."))
         } else emptyList()
         packetFile(meta.id) // Validate before publishing the transaction.
         stagedPackets.writeAtomically {
@@ -125,7 +125,7 @@ class CaptureHistoryStore(private val baseDir: File) {
 
     fun loadSessionPackets(id: String): Result<List<Packet>> = runCatching {
         synchronized(lock) {
-            check(readIndex().any { it.id == id }) { "历史记录不存在" }
+            check(readIndex().any { it.id == id }) { "History session not found" }
             PacketJsonCodec.decodeAll(parseJsonObject(packetFile(id).readText()).getJSONArray("events"))
         }
     }

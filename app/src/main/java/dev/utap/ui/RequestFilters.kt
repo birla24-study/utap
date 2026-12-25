@@ -77,13 +77,13 @@ fun DomainPicker(packets: List<Packet>, filter: RequestFilter, onApply: (Request
     }
     val hasRules = draft.domains.isNotEmpty() || draft.excluded.isNotEmpty()
     FilterSheet(
-        title = "域名筛选", onClose = onClose,
+        title = "Host Filter", onClose = onClose,
         onReset = if (hasRules || draft.subdomains) ({
             draft = draft.copy(domains = emptySet(), excluded = emptySet(), subdomains = false)
         }) else null,
         onApply = { onApply(draft); onClose() },
     ) {
-        PickerSearchField(query, { query = it }, "搜索或输入域名") {
+        PickerSearchField(query, { query = it }, "Search or enter host") {
             if (canAdd) {
                 TextButton(onClick = {
                     draft = draft.copy(
@@ -91,7 +91,7 @@ fun DomainPicker(packets: List<Packet>, filter: RequestFilter, onApply: (Request
                         subdomains = draft.subdomains || wildcard,
                     )
                     query = ""
-                }) { Text("添加") }
+                }) { Text("Add") }
             }
         }
         Row(
@@ -99,8 +99,8 @@ fun DomainPicker(packets: List<Packet>, filter: RequestFilter, onApply: (Request
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             FilterChip(selected = draft.subdomains, onClick = { draft = draft.copy(subdomains = !draft.subdomains) },
-                label = { Text("包含子域名") })
-            if (hasRules) SmallLabel("已选 ${draft.domains.size} · 排除 ${draft.excluded.size}")
+                label = { Text("Include subdomains") })
+            if (hasRules) SmallLabel("Selected ${draft.domains.size} · Excluded ${draft.excluded.size}")
         }
         LazyColumn(Modifier.fillMaxWidth().weight(1f)) {
             items(hosts, key = { it }) { host ->
@@ -120,7 +120,7 @@ fun DomainPicker(packets: List<Packet>, filter: RequestFilter, onApply: (Request
                         Checkbox(checked = included, onCheckedChange = null)
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(host, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            SmallLabel("${stats?.count ?: 0} 条 · ${formatBytes(stats?.bytes ?: 0L)}${if (excluded) " · 已排除" else ""}")
+                            SmallLabel("${stats?.count ?: 0} req · ${formatBytes(stats?.bytes ?: 0L)}${if (excluded) " · Excluded" else ""}")
                         }
                     }
                     IconToggleButton(checked = excluded, onCheckedChange = { checked ->
@@ -129,13 +129,13 @@ fun DomainPicker(packets: List<Packet>, filter: RequestFilter, onApply: (Request
                             domains = draft.domains - host,
                         )
                     }) {
-                        Icon(Icons.Outlined.Block, if (excluded) "取消排除 $host" else "排除 $host", Modifier.size(20.dp),
+                        Icon(Icons.Outlined.Block, if (excluded) "Include $host" else "Exclude $host", Modifier.size(20.dp),
                             tint = if (excluded) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
             if (hosts.isEmpty()) item {
-                SmallLabel(if (query.isBlank()) "暂无捕获域名" else "没有匹配的域名", Modifier.padding(vertical = 16.dp))
+                SmallLabel(if (query.isBlank()) "No captured hosts yet" else "No matching hosts", Modifier.padding(vertical = 16.dp))
             }
         }
     }
@@ -146,7 +146,7 @@ fun AdvancedFilters(filter: RequestFilter, onApply: (RequestFilter) -> Unit, onC
     var draft by remember { mutableStateOf(filter) }
     val colors = MaterialTheme.colorScheme
     FilterSheet(
-        title = "筛选与排序", onClose = onClose,
+        title = "Filter & Sort", onClose = onClose,
         onReset = {
             draft = RequestFilter(query = draft.query, app = draft.app, domains = draft.domains,
                 excluded = draft.excluded, subdomains = draft.subdomains)
@@ -157,7 +157,7 @@ fun AdvancedFilters(filter: RequestFilter, onApply: (RequestFilter) -> Unit, onC
             Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 12.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            FilterSection("排序") {
+            FilterSection("Sort") {
                 ChoiceSegments(RequestOrder.entries, draft.order, { it.label }) { draft = draft.copy(order = it) }
             }
             Surface(color = colors.surfaceContainer, shape = RoundedCornerShape(16.dp)) {
@@ -166,51 +166,51 @@ fun AdvancedFilters(filter: RequestFilter, onApply: (RequestFilter) -> Unit, onC
                         draft = draft.copy(onlyIssues = it)
                     }.padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("仅看异常", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+                    Text("Issues only", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
                     Switch(checked = draft.onlyIssues, onCheckedChange = null)
                 }
             }
-            FilterSection("协议") {
-                FilterChips(listOf("", "HTTP/1", "HTTP/2", "TLS"), { it.ifEmpty { "全部" } }, { it == draft.protocol }) {
+            FilterSection("Protocol") {
+                FilterChips(listOf("", "HTTP/1", "HTTP/2", "TLS"), { it.ifEmpty { "All" } }, { it == draft.protocol }) {
                     draft = draft.copy(protocol = it)
                 }
             }
-            FilterSection("状态码") {
-                FilterChips((0..5).toList(), { if (it == 0) "等待响应" else "${it}xx" }, { it in draft.statuses }) {
+            FilterSection("Status Code") {
+                FilterChips((0..5).toList(), { if (it == 0) "Pending" else "${it}xx" }, { it in draft.statuses }) {
                     draft = draft.copy(statuses = draft.statuses.toggled(it))
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    BoundField("起始状态码", draft.minStatusCode) { draft = draft.copy(minStatusCode = it) }
-                    BoundField("结束状态码", draft.maxStatusCode) { draft = draft.copy(maxStatusCode = it) }
+                    BoundField("Min status", draft.minStatusCode) { draft = draft.copy(minStatusCode = it) }
+                    BoundField("Max status", draft.maxStatusCode) { draft = draft.copy(maxStatusCode = it) }
                 }
             }
-            FilterSection("耗时区间 (ms)") {
-                FilterChips(listOf(null, 200, 500, 1000), { it?.let { ms -> "≥${ms}ms" } ?: "不限" },
+            FilterSection("Duration (ms)") {
+                FilterChips(listOf(null, 200, 500, 1000), { it?.let { ms -> "≥${ms}ms" } ?: "Any" },
                     { draft.minDurationMs == it && draft.maxDurationMs == null }) {
                     draft = draft.copy(minDurationMs = it, maxDurationMs = null)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    BoundField("最小 ms", draft.minDurationMs) { draft = draft.copy(minDurationMs = it) }
-                    BoundField("最大 ms", draft.maxDurationMs) { draft = draft.copy(maxDurationMs = it) }
+                    BoundField("Min ms", draft.minDurationMs) { draft = draft.copy(minDurationMs = it) }
+                    BoundField("Max ms", draft.maxDurationMs) { draft = draft.copy(maxDurationMs = it) }
                 }
             }
-            FilterSection("请求方法") {
+            FilterSection("Method") {
                 FilterChips(PacketReplay.methods, { it }, { it in draft.methods }) {
                     draft = draft.copy(methods = draft.methods.toggled(it))
                 }
             }
-            FilterSection("内容类型") {
+            FilterSection("Content Type") {
                 FilterChips(BodyKind.entries, { it.label }, { it in draft.kinds }) {
                     draft = draft.copy(kinds = draft.kinds.toggled(it))
                 }
             }
-            FilterSection("搜索范围") {
+            FilterSection("Search Scope") {
                 FilterChips(SearchArea.entries, { it.label }, { it == draft.area }) { draft = draft.copy(area = it) }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(selected = draft.useRegex, onClick = { draft = draft.copy(useRegex = !draft.useRegex) },
-                        label = { Text("正则匹配") })
+                        label = { Text("Regex") })
                     FilterChip(selected = draft.caseSensitive, onClick = { draft = draft.copy(caseSensitive = !draft.caseSensitive) },
-                        label = { Text("区分大小写") })
+                        label = { Text("Case sensitive") })
                 }
             }
         }
@@ -248,12 +248,12 @@ private fun FilterSheet(
         Column(Modifier.fillMaxWidth().fillMaxHeight(.88f).padding(horizontal = 20.dp)) {
             Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
-                if (onReset != null) TextButton(onClick = onReset) { Text("重置") }
+                if (onReset != null) TextButton(onClick = onReset) { Text("Reset") }
             }
             Spacer(Modifier.height(8.dp))
             content()
             HorizontalDivider(color = colors.outlineVariant)
-            Button(onClick = onApply, modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp)) { Text("应用筛选") }
+            Button(onClick = onApply, modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp)) { Text("Apply filters") }
         }
     }
 }

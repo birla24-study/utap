@@ -19,8 +19,8 @@ import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
-enum class ReplayBodyMode(val label: String) { TEXT("文本"), BASE64("Base64 字节") }
-enum class ReplayProtocolMode(val label: String) { AUTO("自动 H2/H1"), HTTP_1_1("仅 HTTP/1.1") }
+enum class ReplayBodyMode(val label: String) { TEXT("Text"), BASE64("Base64 bytes") }
+enum class ReplayProtocolMode(val label: String) { AUTO("Auto H2/H1"), HTTP_1_1("HTTP/1.1 only") }
 
 data class ReplayOptions(
     val followRedirects: Boolean = false,
@@ -93,7 +93,7 @@ object PacketReplay {
     private fun decodeBytes(text: String): ByteArray = try {
         Base64.getDecoder().decode(text.filterNot(Char::isWhitespace))
     } catch (e: IllegalArgumentException) {
-        throw IllegalArgumentException("Base64 请求体格式无效：${e.message}", e)
+        throw IllegalArgumentException("Invalid Base64 request body: ${e.message}", e)
     }
 
     fun parseHeaders(headersText: String): List<Pair<String, String>> = parseHeaders(headersText, strict = false)
@@ -105,7 +105,7 @@ object PacketReplay {
             val idx = line.indexOf(':')
             val name = line.substringBefore(':').trim()
             if (idx <= 0 || name.any(Char::isWhitespace)) {
-                require(!strict) { "第 ${index + 1} 行请求头格式无效，请使用 Name: Value" }
+                require(!strict) { "Header line ${index + 1} is invalid; use Name: Value" }
                 null
             } else name to line.substring(idx + 1).trim()
         }.toList()
@@ -119,12 +119,12 @@ object PacketReplay {
     private fun buildRequest(req: ReplayRequest): Request {
         val url = req.url.trim()
         require(url.startsWith("http://", true) || url.startsWith("https://", true)) {
-            "URL 必须以 http:// 或 https:// 开头"
+            "URL must start with http:// or https://"
         }
         val builder = try {
             Request.Builder().url(url)
         } catch (e: IllegalArgumentException) {
-            throw IllegalArgumentException("URL 格式无效：${e.message}", e)
+            throw IllegalArgumentException("Invalid URL format: ${e.message}", e)
         }
         val headers = filterHeaders(parseHeaders(req.headersText, strict = true))
         headers.forEach { (name, value) -> builder.addHeader(name, value) }
@@ -141,7 +141,7 @@ object PacketReplay {
             val bytes = if (binary) decodeBytes(req.bodyBase64) else {
                 val charset = BodyPreview.charset("Content-Type: ${declaredType.orEmpty()}")
                 req.bodyText.toByteArray(charset).also {
-                    require(it.toString(charset) == req.bodyText) { "请求正文包含 ${charset.name()} 无法表示的字符" }
+                    require(it.toString(charset) == req.bodyText) { "Request body contains characters not representable in ${charset.name()}" }
                 }
             }
             if (bytes.isEmpty() && method in listOf("OPTIONS", "DELETE")) null else {
@@ -249,20 +249,20 @@ object PacketReplay {
             }
         } catch (e: IOException) {
             truncated = true
-            error = "响应正文接收中断：${e.message}"
+            error = "Response body stream interrupted: ${e.message}"
         }
         val duration = elapsedMs(start)
         val bytes = out.toByteArray()
         val headers = resp.headers.asText()
         val prepared = BodyPreview.prepare(bytes, headers)
         val preview = when {
-            bytes.isEmpty() -> "（正文为空）"
+            bytes.isEmpty() -> "(Empty body)"
             prepared.error.isNotBlank() -> "${prepared.error}\n\n${BodyInspection.hex(bytes)}"
             else -> try {
                 BodyPreview.format(prepared, headers)
             } catch (e: Exception) {
                 val fallback = if (prepared.kind in binaryKinds) BodyInspection.hex(prepared.bytes) else prepared.text
-                "无法按 ${prepared.kind.label} 解析：${e.message}\n\n$fallback"
+                "Unable to parse as ${prepared.kind.label}: ${e.message}\n\n$fallback"
             }
         }
         return ReplayResult(

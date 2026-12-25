@@ -42,7 +42,7 @@ import java.util.Locale
 import java.util.Base64
 
 private enum class DetailTab(val label: String) {
-    REQUEST("请求"), RESPONSE("响应"), WEBSOCKET("WS"), COOKIES("Cookies"), RAW("原始"), INFO("信息")
+    REQUEST("Request"), RESPONSE("Response"), WEBSOCKET("WS"), COOKIES("Cookies"), RAW("Raw"), INFO("Info")
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -87,7 +87,7 @@ private enum class DetailTab(val label: String) {
         scope.launch {
             val code = withContext(Dispatchers.Default) { runCatching { CodeGenerator.generate(packet, language) } }
             code.mapCatching(action).onFailure {
-                Toast.makeText(context, it.localizedMessage ?: "操作失败", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, it.localizedMessage ?: "Action failed", Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -114,34 +114,34 @@ private enum class DetailTab(val label: String) {
             }
             if (onToggleFavorite != null) IconButton(onClick = onToggleFavorite) {
                 Icon(if (isFavorited) Icons.Filled.Star else Icons.Outlined.StarOutline,
-                    if (isFavorited) "取消收藏" else "收藏请求",
+                    if (isFavorited) "Remove favorite" else "Favorite",
                     tint = if (isFavorited) LocalUTapColors.current.warning else colors.onSurfaceVariant)
             }
             Box {
-                IconButton(onClick = { domainMenu = true }) { Icon(Icons.Outlined.MoreVert, "更多报文操作", Modifier.size(22.dp)) }
+                IconButton(onClick = { domainMenu = true }) { Icon(Icons.Outlined.MoreVert, "More actions", Modifier.size(22.dp)) }
                 DropdownMenu(expanded = domainMenu, onDismissRequest = { domainMenu = false }) {
-                    DropdownMenuItem(text = { Text("只看此域名") }, onClick = { domainMenu = false; onDomain(packet.host, false) })
-                    DropdownMenuItem(text = { Text("排除此域名") }, onClick = { domainMenu = false; onDomain(packet.host, true) })
-                    DropdownMenuItem(text = { Text("复制 URL") }, onClick = {
+                    DropdownMenuItem(text = { Text("Only this host") }, onClick = { domainMenu = false; onDomain(packet.host, false) })
+                    DropdownMenuItem(text = { Text("Exclude this host") }, onClick = { domainMenu = false; onDomain(packet.host, true) })
+                    DropdownMenuItem(text = { Text("Copy URL") }, onClick = {
                         domainMenu = false
                         copy("URL", PacketActions.url(packet))
                     })
-                    DropdownMenuItem(text = { Text("系统分享") }, onClick = {
+                    DropdownMenuItem(text = { Text("Share") }, onClick = {
                         domainMenu = false
                         withCode(CodeLanguage.CURL) { curl ->
                             val summary = "${packet.app} · ${packet.method} · ${packet.status ?: packet.direction}"
                             val intent = Intent(Intent.ACTION_SEND).setType("text/plain")
                                 .putExtra(Intent.EXTRA_TEXT, "$summary\n${PacketActions.url(packet)}\n\n$curl")
-                            context.startActivity(Intent.createChooser(intent, "分享报文"))
+                            context.startActivity(Intent.createChooser(intent, "Share packet"))
                         }
                     })
-                    if (onExportSingleHar != null) DropdownMenuItem(text = { Text("导出单条 HAR") }, onClick = {
+                    if (onExportSingleHar != null) DropdownMenuItem(text = { Text("Export single HAR") }, onClick = {
                         domainMenu = false
                         onExportSingleHar(packet)
                     })
                 }
             }
-            IconButton(onClick = onClose) { Icon(Icons.Outlined.Close, "关闭详情", Modifier.size(22.dp)) }
+            IconButton(onClick = onClose) { Icon(Icons.Outlined.Close, "Close details", Modifier.size(22.dp)) }
         }
         val scroll = key(packet.id) { rememberScrollState() }
         Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(scroll)) {
@@ -155,10 +155,10 @@ private enum class DetailTab(val label: String) {
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    FilledTonalButton(onClick = { showReplay = true }) { Text("编辑重发") }
+                    FilledTonalButton(onClick = { showReplay = true }) { Text("Edit & Replay") }
                     Box {
                         OutlinedButton(onClick = { codeMenu = true }) {
-                            Text(if (CodeLanguage.entries.any { it.label == copied }) "已复制代码" else "复制代码")
+                            Text(if (CodeLanguage.entries.any { it.label == copied }) "Code copied" else "Copy code")
                         }
                         DropdownMenu(expanded = codeMenu, onDismissRequest = { codeMenu = false }) {
                             CodeLanguage.entries.forEach { language ->
@@ -208,14 +208,14 @@ private enum class DetailTab(val label: String) {
     }
     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            listOf(null to "全部", true to "↑ 发送", false to "↓ 接收").forEach { (direction, label) ->
+            listOf(null to "All", true to "↑ Out", false to "↓ In").forEach { (direction, label) ->
                 FilterChip(selected = outgoing == direction, onClick = { outgoing = direction }, label = { Text(label) })
             }
         }
         OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), singleLine = true,
-            label = { Text("搜索消息内容或操作码") })
-        if (messages.isEmpty()) EmptyState(Icons.Outlined.SyncAlt, "暂无 WebSocket 帧", "等待捕获双向 WebSocket 消息")
-        else if (visible.isEmpty()) SmallLabel("没有匹配的 WebSocket 帧")
+            label = { Text("Search message or opcode") })
+        if (messages.isEmpty()) EmptyState(Icons.Outlined.SyncAlt, "No WebSocket frames", "Waiting for bidirectional WebSocket messages")
+        else if (visible.isEmpty()) SmallLabel("No matching WebSocket frames")
         visible.forEach { (index, msg) ->
             key(index, msg) { WebSocketCard(msg, remember(msg.timestamp) { clock.format(Date(msg.timestamp)) }, onCopy) }
         }
@@ -228,7 +228,7 @@ private fun webSocketPayload(msg: WebSocketMessage, hex: Boolean, preview: Boole
     val bytes = try {
         Base64.getDecoder().decode(encoded)
     } catch (_: IllegalArgumentException) {
-        return "无法解码 Base64 载荷"
+        return "Unable to decode Base64 payload"
     }
     if (hex) {
         val digits = "0123456789abcdef"
@@ -255,21 +255,21 @@ private fun webSocketPayload(msg: WebSocketMessage, hex: Boolean, preview: Boole
             Row(verticalAlignment = Alignment.CenterVertically) {
                 FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Tag(if (msg.outgoing) "↑ 发送" else "↓ 接收", if (msg.outgoing) TagTone.Info else TagTone.Success)
+                    Tag(if (msg.outgoing) "↑ Out" else "↓ In", if (msg.outgoing) TagTone.Info else TagTone.Success)
                     Tag(msg.opcodeName, TagTone.Neutral)
                     SmallLabel(time)
                     SmallLabel(formatBytes(msg.byteCount.toLong()))
-                    if (msg.truncated) Tag("截断", TagTone.Warning)
+                    if (msg.truncated) Tag("Truncated", TagTone.Warning)
                 }
                 IconButton(onClick = { onCopy("WebSocket", if (expanded) content else webSocketPayload(msg, hex)) }) {
-                    Icon(Icons.Outlined.ContentCopy, "复制此帧", Modifier.size(18.dp))
+                    Icon(Icons.Outlined.ContentCopy, "Copy frame", Modifier.size(18.dp))
                 }
             }
             if (expanded) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                FilterChip(!hex, { hex = false }, label = { Text("文本") })
+                FilterChip(!hex, { hex = false }, label = { Text("Text") })
                 FilterChip(hex, { hex = true }, label = { Text("Hex") })
             }
-            Text(content.ifEmpty { "（空载荷）" }, fontFamily = Mono, style = MaterialTheme.typography.bodySmall,
+            Text(content.ifEmpty { "(Empty payload)" }, fontFamily = Mono, style = MaterialTheme.typography.bodySmall,
                 maxLines = if (expanded) Int.MAX_VALUE else 3, overflow = TextOverflow.Ellipsis)
         }
     }
@@ -278,17 +278,17 @@ private fun webSocketPayload(msg: WebSocketMessage, hex: Boolean, preview: Boole
 @OptIn(ExperimentalLayoutApi::class)
 @Composable private fun PacketCookiesTab(cookies: PacketCookies, onCopy: (String, String) -> Unit) {
     if (cookies.totalCount == 0) {
-        EmptyState(Icons.Outlined.Cookie, "无 Cookie", "请求与响应头中均未包含 Cookie 或 Set-Cookie")
+        EmptyState(Icons.Outlined.Cookie, "No cookies", "Neither request nor response headers contain Cookie or Set-Cookie")
         return
     }
     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("请求 Cookie (${cookies.request.size})", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+                    Text("Request Cookies (${cookies.request.size})", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
                     TextButton(enabled = cookies.request.isNotEmpty(), onClick = {
                         onCopy("Cookie", cookies.request.joinToString("; ") { "${it.name}=${it.value}" })
-                    }) { Text("复制全部") }
+                    }) { Text("Copy all") }
                 }
                 cookies.request.forEach { cookie ->
                     CookieRow(cookie.name, cookie.value) { onCopy(cookie.name, "${cookie.name}=${cookie.value}") }
@@ -297,7 +297,7 @@ private fun webSocketPayload(msg: WebSocketMessage, hex: Boolean, preview: Boole
         }
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp)) {
-                Text("响应 Set-Cookie (${cookies.response.size})", style = MaterialTheme.typography.titleSmall)
+                Text("Response Set-Cookie (${cookies.response.size})", style = MaterialTheme.typography.titleSmall)
                 cookies.response.forEach { cookie ->
                     CookieRow(cookie.name, cookie.value) { onCopy("Set-Cookie", cookie.raw) }
                     val attrs = buildList {
@@ -326,7 +326,7 @@ private fun webSocketPayload(msg: WebSocketMessage, hex: Boolean, preview: Boole
         Box(Modifier.weight(1f)) {
             SelectionContainer { Text("$name = $value", style = MaterialTheme.typography.bodySmall.copy(fontFamily = Mono)) }
         }
-        IconButton(onClick = copy) { Icon(Icons.Outlined.ContentCopy, "复制 $name", Modifier.size(18.dp)) }
+        IconButton(onClick = copy) { Icon(Icons.Outlined.ContentCopy, "Copy $name", Modifier.size(18.dp)) }
     }
 }
 
@@ -334,16 +334,16 @@ private fun webSocketPayload(msg: WebSocketMessage, hex: Boolean, preview: Boole
     val colors = MaterialTheme.colorScheme
     val fields = remember(packet) {
         buildList {
-            add("应用" to packet.app)
-            add("包名" to packet.packageName.ifBlank { "未识别" })
+            add("App" to packet.app)
+            add("Package" to packet.packageName.ifBlank { "Unknown" })
             add("UID / PID" to "${packet.uid ?: "?"} / ${packet.pid}")
-            add("线程" to packet.threadName)
-            add("接收时间" to timeOf(packet.timestamp))
-            add("协议" to packet.protocol)
-            add("TLS 连接" to packet.connectionId.ifBlank { packet.nativeUuid })
+            add("Thread" to packet.threadName)
+            add("Received" to timeOf(packet.timestamp))
+            add("Protocol" to packet.protocol)
+            add("TLS Connection" to packet.connectionId.ifBlank { packet.nativeUuid })
             packet.streamId?.let {
                 add("HTTP/2 stream" to it.toString())
-                add("传输状态" to "请求 ${if (packet.requestComplete) "完成" else "未结束"} · 响应 ${if (packet.responseComplete) "完成" else "未结束"}")
+                add("Stream State" to "Req ${if (packet.requestComplete) "complete" else "open"} · Resp ${if (packet.responseComplete) "complete" else "open"}")
             }
         }
     }
@@ -371,7 +371,7 @@ private fun webSocketPayload(msg: WebSocketMessage, hex: Boolean, preview: Boole
     val colors = MaterialTheme.colorScheme
     Surface(color = colors.errorContainer, contentColor = colors.onErrorContainer, shape = MaterialTheme.shapes.medium) {
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            if (packet.truncated) Text("内容已截断 · TLS 调用上限 192 KB，单向正文 512 KB，原始字节 64 KB。", style = MaterialTheme.typography.bodySmall)
+            if (packet.truncated) Text("Content truncated · TLS call limit 192 KB, body 512 KB, raw bytes 64 KB.", style = MaterialTheme.typography.bodySmall)
             if (packet.decodingNote.isNotBlank()) Text(packet.decodingNote, style = MaterialTheme.typography.bodySmall)
         }
     }
@@ -384,7 +384,7 @@ private fun webSocketPayload(msg: WebSocketMessage, hex: Boolean, preview: Boole
     val headers = when (tab) { DetailTab.REQUEST -> packet.requestHeaders; DetailTab.RESPONSE -> packet.responseHeaders; else -> "" }
     val fallback = when (tab) { DetailTab.REQUEST -> packet.request; DetailTab.RESPONSE -> packet.response; else -> "" }
     val bytes = remember(body64) { runCatching { Base64.getDecoder().decode(body64) }.getOrNull() }
-    var view by remember { mutableStateOf(if (raw) "Hex" else "预览") }
+    var view by remember { mutableStateOf(if (raw) "Hex" else "Preview") }
     var overrideKind by remember { mutableStateOf<BodyKind?>(null) }
     var menu by remember { mutableStateOf(false) }
     var find by remember { mutableStateOf("") }
@@ -416,14 +416,14 @@ private fun webSocketPayload(msg: WebSocketMessage, hex: Boolean, preview: Boole
             value = withContext(Dispatchers.Default) {
                 when {
                     view == "Base64" -> body64
-                    bytes == null -> "保留的 Base64 无法解码，可切换 Base64 查看。"
-                    bytes.isEmpty() -> if (headers.isBlank()) fallback.ifBlank { "尚未捕获这部分内容" } else "（正文为空）"
+                    bytes == null -> "Retained Base64 cannot be decoded; switch to Base64 to inspect."
+                    bytes.isEmpty() -> if (headers.isBlank()) fallback.ifBlank { "Not captured yet" } else "(Empty body)"
                     view == "Hex" -> BodyInspection.hex(bytes)
                     prepared == null || kind == null -> null
                     prepared.error.isNotBlank() -> prepared.error + "\n\n" + BodyInspection.hex(bytes)
-                    view == "文本" -> prepared.text
+                    view == "Text" -> prepared.text
                     else -> runCatching { BodyPreview.format(prepared, headers, kind) }
-                        .getOrElse { "无法按${kind.label}解析：${it.message}\n\n${prepared.text}" }
+                        .getOrElse { "Unable to parse as ${kind.label}: ${it.message}\n\n${prepared.text}" }
                 }
             }
         }.value
@@ -455,22 +455,22 @@ private fun webSocketPayload(msg: WebSocketMessage, hex: Boolean, preview: Boole
         verticalAlignment = Alignment.CenterVertically) {
         Box {
             FilterChip(selected = false, enabled = plaintext == null, onClick = { menu = true },
-                label = { Text(if (plaintext != null) "解密明文" else if (view == "预览" && prepared != null && kind != null) "预览 · ${kind.label}" else view,
+                label = { Text(if (plaintext != null) "Decrypted" else if (view == "Preview" && prepared != null && kind != null) "Preview · ${kind.label}" else view,
                     maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 trailingIcon = { Icon(Icons.Outlined.ExpandMore, null, Modifier.requiredSize(16.dp)) })
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                val views = if (raw) listOf("Hex", "Base64") else listOf("预览", "文本", "Hex", "Base64")
+                val views = if (raw) listOf("Hex", "Base64") else listOf("Preview", "Text", "Hex", "Base64")
                 views.forEach { mode ->
                     DropdownMenuItem(text = { Text(mode) }, onClick = { view = mode; menu = false },
-                        trailingIcon = { if (view == mode) Icon(Icons.Outlined.Check, "已选", Modifier.requiredSize(18.dp)) })
+                        trailingIcon = { if (view == mode) Icon(Icons.Outlined.Check, "Selected", Modifier.requiredSize(18.dp)) })
                 }
                 if (!raw) {
                     HorizontalDivider()
-                    DropdownMenuItem(text = { Text("自动识别") }, onClick = { view = "预览"; overrideKind = null; menu = false },
-                        trailingIcon = { if (view == "预览" && overrideKind == null) Icon(Icons.Outlined.Check, "已选", Modifier.requiredSize(18.dp)) })
+                    DropdownMenuItem(text = { Text("Auto-detect") }, onClick = { view = "Preview"; overrideKind = null; menu = false },
+                        trailingIcon = { if (view == "Preview" && overrideKind == null) Icon(Icons.Outlined.Check, "Selected", Modifier.requiredSize(18.dp)) })
                     BodyKind.entries.forEach { choice ->
-                        DropdownMenuItem(text = { Text("按${choice.label}预览") }, onClick = { view = "预览"; overrideKind = choice; menu = false },
-                            trailingIcon = { if (view == "预览" && overrideKind == choice) Icon(Icons.Outlined.Check, "已选", Modifier.requiredSize(18.dp)) })
+                        DropdownMenuItem(text = { Text("Preview as ${choice.label}") }, onClick = { view = "Preview"; overrideKind = choice; menu = false },
+                            trailingIcon = { if (view == "Preview" && overrideKind == choice) Icon(Icons.Outlined.Check, "Selected", Modifier.requiredSize(18.dp)) })
                     }
                 }
             }
@@ -490,51 +490,51 @@ private fun webSocketPayload(msg: WebSocketMessage, hex: Boolean, preview: Boole
                     else -> MimeTypeMap.getSingleton().getExtensionFromMimeType(mime) ?: "bin"
                 }
                 onSaveBodyBytes("utap-${packet.id}.$ext", mime, prepared?.bytes ?: bytes)
-            }) { Icon(Icons.Outlined.SaveAlt, "另存附件", Modifier.size(20.dp)) }
+            }) { Icon(Icons.Outlined.SaveAlt, "Save attachment", Modifier.size(20.dp)) }
         }
         IconToggleButton(checked = wordWrap, onCheckedChange = { wordWrap = it }) {
-            Icon(Icons.AutoMirrored.Outlined.WrapText, "自动换行", Modifier.size(20.dp))
+            Icon(Icons.AutoMirrored.Outlined.WrapText, "Word wrap", Modifier.size(20.dp))
         }
         IconButton(onClick = { showFind = !showFind; if (!showFind) find = "" }) {
-            Icon(Icons.Outlined.Search, "查找正文", Modifier.requiredSize(20.dp), tint = if (showFind) colors.primary else colors.onSurfaceVariant)
+            Icon(Icons.Outlined.Search, "Find in body", Modifier.requiredSize(20.dp), tint = if (showFind) colors.primary else colors.onSurfaceVariant)
         }
         IconButton(onClick = { rendered?.let(onTools) }, enabled = !rendered.isNullOrBlank()) {
-            Icon(Icons.Outlined.DataObject, "用工具解析", Modifier.requiredSize(20.dp))
+            Icon(Icons.Outlined.DataObject, "Open in Tools", Modifier.requiredSize(20.dp))
         }
-        IconButton(onClick = { rendered?.let { onCopy("内容", if (headers.isBlank()) it else "$headers\n\n$it") } }, enabled = rendered != null) {
-            Icon(if (copied == "内容") Icons.Outlined.Check else Icons.Outlined.ContentCopy, "复制报文", Modifier.requiredSize(20.dp))
+        IconButton(onClick = { rendered?.let { onCopy("Content", if (headers.isBlank()) it else "$headers\n\n$it") } }, enabled = rendered != null) {
+            Icon(if (copied == "Content") Icons.Outlined.Check else Icons.Outlined.ContentCopy, "Copy packet", Modifier.requiredSize(20.dp))
         }
     }
     Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (showFind) {
-            OutlinedTextField(find, { find = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text("查找正文") },
+            OutlinedTextField(find, { find = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text("Find in body") },
                 isError = pattern?.isFailure == true)
-            pattern?.exceptionOrNull()?.let { Text("正则表达式无效：${it.message.orEmpty()}", color = colors.error) }
+            pattern?.exceptionOrNull()?.let { Text("Invalid regex: ${it.message.orEmpty()}", color = colors.error) }
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 FilterChip(caseSensitive, { caseSensitive = !caseSensitive }, label = { Text("Aa") })
                 FilterChip(useRegex, { useRegex = !useRegex }, label = { Text(".*") })
-                SmallLabel(if (matches.isEmpty()) "0 处" else "${activeMatchIdx + 1}/${matches.size} · 第 $activeLine 行")
+                SmallLabel(if (matches.isEmpty()) "0 matches" else "${activeMatchIdx + 1}/${matches.size} · Line $activeLine")
                 IconButton(enabled = matches.isNotEmpty(), onClick = {
                     navigated = true
                     activeMatchIdx = (activeMatchIdx + matches.size - 1) % matches.size
-                }) { Icon(Icons.Outlined.KeyboardArrowUp, "上一处") }
+                }) { Icon(Icons.Outlined.KeyboardArrowUp, "Previous match") }
                 IconButton(enabled = matches.isNotEmpty(), onClick = {
                     navigated = true
                     activeMatchIdx = (activeMatchIdx + 1) % matches.size
-                }) { Icon(Icons.Outlined.KeyboardArrowDown, "下一处") }
+                }) { Icon(Icons.Outlined.KeyboardArrowDown, "Next match") }
             }
         }
         PacketNotice(packet)
         if (headers.isNotBlank()) {
             val fields = remember(headers) { headerRows(headers) }
             val count = remember(fields) { fields.count { it.name.isNotEmpty() } }
-            val title = if (tab == DetailTab.REQUEST) "请求头" else "响应头"
+            val title = if (tab == DetailTab.REQUEST) "Request Headers" else "Response Headers"
             InspectorSection("$title · $count", onCopy = { onCopy(title, headers) }, copied = copied == title) {
                 prepared?.let { body ->
                     val details = listOfNotNull(
                         body.mime.takeIf { it.isNotEmpty() }, body.charset.takeIf { it.isNotEmpty() },
-                        if (body.bytes.size != bytes?.size) "解压后 ${formatBytes(body.bytes.size.toLong())}" else null,
+                        if (body.bytes.size != bytes?.size) "Inflated ${formatBytes(body.bytes.size.toLong())}" else null,
                     ).joinToString(" · ")
                     if (details.isNotEmpty()) SmallLabel(details, Modifier.padding(horizontal = 12.dp, vertical = 4.dp))
                 }
@@ -544,21 +544,21 @@ private fun webSocketPayload(msg: WebSocketMessage, hex: Boolean, preview: Boole
         if (tab == DetailTab.REQUEST && '?' in packet.path) {
             val query = remember(packet.path) { packet.path.substringAfter('?').substringBefore('#') }
             val count = remember(query) { if (query.isBlank()) 0 else 1 + query.count { it == '&' } }
-            InspectorSection("查询参数 · $count", onCopy = { onCopy("查询参数", query) }, copied = copied == "查询参数") {
+            InspectorSection("Query Params · $count", onCopy = { onCopy("Query Params", query) }, copied = copied == "Query Params") {
                 FieldRows(remember(query) { BodyPreview.parameters(query) })
             }
         }
-        if (!raw && packet.streamId != null && !(if (tab == DetailTab.REQUEST) packet.requestComplete else packet.responseComplete)) SmallLabel("尚未观察到此方向结束")
+        if (!raw && packet.streamId != null && !(if (tab == DetailTab.REQUEST) packet.requestComplete else packet.responseComplete)) SmallLabel("End of stream not observed yet")
         if (decrypted != null) {
             Surface(color = colors.tertiaryContainer, shape = MaterialTheme.shapes.medium) {
                 Column(Modifier.fillMaxWidth().padding(12.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Icon(Icons.Outlined.LockOpen, null)
-                        Text("已用「${decrypted.rule.name}」解密" + decrypted.fieldPath.takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty())
+                        Text("Decrypted with \"${decrypted.rule.name}\"" + decrypted.fieldPath.takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty())
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(showDecrypted, { showDecrypted = true }, label = { Text("解密明文") })
-                        FilterChip(!showDecrypted, { showDecrypted = false }, label = { Text("原始内容") })
+                        FilterChip(showDecrypted, { showDecrypted = true }, label = { Text("Decrypted") })
+                        FilterChip(!showDecrypted, { showDecrypted = false }, label = { Text("Original") })
                     }
                 }
             }
@@ -566,13 +566,13 @@ private fun webSocketPayload(msg: WebSocketMessage, hex: Boolean, preview: Boole
         decryptResult?.exceptionOrNull()?.let { err ->
             var dismissed by remember(decryptResult) { mutableStateOf(false) }
             if (!dismissed) Row(verticalAlignment = Alignment.CenterVertically) {
-                SmallLabel("解密规则「${matchedRule?.name}」未解出：${err.message}", Modifier.weight(1f))
-                IconButton(onClick = { dismissed = true }) { Icon(Icons.Outlined.Close, "关闭解密提示") }
+                SmallLabel("Rule \"${matchedRule?.name}\" failed: ${err.message}", Modifier.weight(1f))
+                IconButton(onClick = { dismissed = true }) { Icon(Icons.Outlined.Close, "Dismiss decryption notice") }
             }
         }
         when {
             rendered == null -> LinearProgressIndicator(Modifier.fillMaxWidth())
-            plaintext == null && view == "预览" && !wordWrap && !showFind && prepared != null && kind != null && prepared.error.isBlank() && !rendered.startsWith("无法按") ->
+            plaintext == null && view == "Preview" && !wordWrap && !showFind && prepared != null && kind != null && prepared.error.isBlank() && !rendered.startsWith("Unable to parse") ->
                 StructuredBody(prepared, headers, kind, rendered)
             else -> CodeBlock(rendered, matches, activeMatchIdx, wordWrap, navigate = navigated)
         }
@@ -596,7 +596,7 @@ private fun headerRows(headers: String): List<BodyPreview.Field> = headers.lineS
         Column {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Row(Modifier.weight(1f).clickable { expanded = !expanded }.semantics {
-                    stateDescription = if (expanded) "已展开" else "已收起"
+                    stateDescription = if (expanded) "Expanded" else "Collapsed"
                 }.heightIn(min = 48.dp).padding(horizontal = 12.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Icon(if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, null,
@@ -605,7 +605,7 @@ private fun headerRows(headers: String): List<BodyPreview.Field> = headers.lineS
                 }
                 if (expanded) IconButton(onClick = onCopy) {
                     Icon(if (copied) Icons.Outlined.Check else Icons.Outlined.ContentCopy,
-                        if (copied) "已复制" else "复制${title.substringBefore(" · ")}", Modifier.size(18.dp))
+                        if (copied) "Copied" else "Copy ${title.substringBefore(" · ")}", Modifier.size(18.dp))
                 }
             }
             if (expanded) {

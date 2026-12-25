@@ -32,8 +32,8 @@ class CaptureService : Service() {
             .setWhen(startedAtMs)
             .setShowWhen(true)
             .setUsesChronometer(true)
-            .addAction(Notification.Action.Builder(null, "清空", clear).build())
-            .addAction(Notification.Action.Builder(null, "停止抓包", stop).build())
+            .addAction(Notification.Action.Builder(null, "Clear", clear).build())
+            .addAction(Notification.Action.Builder(null, "Stop", stop).build())
             .apply {
                 if (Build.VERSION.SDK_INT >= 36) {
                     // The platform setter is public from 36.1. Its documented extra also works on 36.0.
@@ -49,7 +49,7 @@ class CaptureService : Service() {
     override fun onCreate() {
         super.onCreate()
         val manager = getSystemService(NotificationManager::class.java)
-        manager.createNotificationChannel(NotificationChannel(CHANNEL_ID, "网络抓包实况", NotificationManager.IMPORTANCE_DEFAULT).apply {
+        manager.createNotificationChannel(NotificationChannel(CHANNEL_ID, "Live Capture", NotificationManager.IMPORTANCE_DEFAULT).apply {
             setSound(null, null)
             enableVibration(false)
             setShowBadge(false)

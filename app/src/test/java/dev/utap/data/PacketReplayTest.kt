@@ -170,10 +170,10 @@ class PacketReplayTest {
         val req = PacketReplay.fromPacket(captured)
         assertEquals("http://api.demo.test/submit?a=1", req.url)
         assertEquals("X-End: retained", req.headersText)
-        assertEquals("", PacketReplay.fromPacket(captured.copy(host = "未知目标")).url)
+        assertEquals("", PacketReplay.fromPacket(captured.copy(host = "Unknown host")).url)
         assertEquals("", PacketReplay.fromPacket(captured.copy(host = "")).url)
         val target = "https://example.test:8443/x?y=1"
-        assertEquals(target, PacketReplay.fromPacket(captured.copy(host = "未知目标", path = target)).url)
+        assertEquals(target, PacketReplay.fromPacket(captured.copy(host = "Unknown host", path = target)).url)
         assertEquals(ReplayRequest("GET", "https://", "User-Agent: uTap-Replay\nAccept: */*", ""), PacketReplay.blank())
     }
 
@@ -209,14 +209,14 @@ class PacketReplayTest {
 
     @Test fun rejectsInvalidBase64BeforeNetworkIo() = runBlocking {
         val req = ReplayRequest("POST", "http://127.0.0.1:1", "", "", "AA!?", ReplayBodyMode.BASE64)
-        assertTrue(PacketReplay.execute(req).error.startsWith("Base64 请求体格式无效："))
+        assertTrue(PacketReplay.execute(req).error.startsWith("Invalid Base64 request body: "))
     }
 
     @Test fun reportsInvalidEditedHeadersAndUnrepresentableCharacters() = runBlocking {
         val req = ReplayRequest("POST", "http://127.0.0.1:1", "X-First: ok\nInvalid line", "中文")
-        assertTrue(PacketReplay.execute(req).error.contains("第 2 行请求头格式无效"))
+        assertTrue(PacketReplay.execute(req).error.contains("Header line 2 is invalid"))
         val ascii = req.copy(headersText = "Content-Type: text/plain; charset=us-ascii")
-        assertTrue(PacketReplay.execute(ascii).error.contains("US-ASCII 无法表示"))
+        assertTrue(PacketReplay.execute(ascii).error.contains("not representable in US-ASCII"))
     }
 
     @Test fun appliesBoundedTimeoutsToEachCall() = runBlocking {

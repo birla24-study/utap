@@ -195,7 +195,7 @@ internal fun drawableToSquareBitmap(drawable: Drawable, sizePx: Int = 96): Image
         if (!compact) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             SmallLabel("-40s")
             SmallLabel("-20s")
-            SmallLabel("现在")
+            SmallLabel("Now")
         }
     }
 }
@@ -297,7 +297,7 @@ internal fun shortKindLabel(kind: BodyKind?): String? = when (kind) {
                 }
                 .combinedClickable(
                     onClick = if (multiSelectMode) onToggleCheck ?: onClick else onClick,
-                    onLongClickLabel = "请求快捷操作",
+                    onLongClickLabel = "Quick actions",
                     hapticFeedbackEnabled = false,
                     onLongClick = if (menuEnabled) ({
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -314,9 +314,9 @@ internal fun shortKindLabel(kind: BodyKind?): String? = when (kind) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(packet.host, Modifier.weight(1f, fill = false), style = typography.titleSmall,
                         maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    if (isFavorited) Icon(Icons.Filled.Star, "已收藏", Modifier.size(14.dp), tint = LocalUTapColors.current.warning)
+                    if (isFavorited) Icon(Icons.Filled.Star, "Favorited", Modifier.size(14.dp), tint = LocalUTapColors.current.warning)
                     if (RequestFilter.hasIssue(packet)) {
-                        Icon(Icons.Outlined.WarningAmber, "请求异常", Modifier.size(16.dp), tint = LocalUTapColors.current.warning)
+                        Icon(Icons.Outlined.WarningAmber, "Request issue", Modifier.size(16.dp), tint = LocalUTapColors.current.warning)
                     }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -327,7 +327,7 @@ internal fun shortKindLabel(kind: BodyKind?): String? = when (kind) {
                 }
             }
             if (thumbnail != null) {
-                Image(thumbnail, "响应缩略图", Modifier.size(34.dp).clip(MaterialTheme.shapes.extraSmall),
+                Image(thumbnail, "Response thumbnail", Modifier.size(34.dp).clip(MaterialTheme.shapes.extraSmall),
                     contentScale = ContentScale.Crop)
             }
             Column(textModifier.widthIn(max = if (wide) 152.dp else 128.dp),
@@ -347,7 +347,7 @@ internal fun shortKindLabel(kind: BodyKind?): String? = when (kind) {
             val dismiss = { menuExpanded = false }
             DropdownMenu(expanded = menuExpanded, onDismissRequest = dismiss) {
                 onToggleFavorite?.let {
-                    ActionMenuItem(if (isFavorited) "取消收藏" else "收藏请求",
+                    ActionMenuItem(if (isFavorited) "Remove favorite" else "Favorite",
                         if (isFavorited) Icons.Filled.Star else Icons.Outlined.StarOutline, dismiss, onClick = it)
                 }
                 onSetHighlight?.let { setColor ->
@@ -361,20 +361,20 @@ internal fun shortKindLabel(kind: BodyKind?): String? = when (kind) {
                                 .semantics { contentDescription = color.label })
                         }
                         IconButton(onClick = { dismiss(); setColor(null) }) {
-                            Icon(Icons.Outlined.FormatColorReset, "清除高亮", Modifier.size(20.dp))
+                            Icon(Icons.Outlined.FormatColorReset, "Clear highlight", Modifier.size(20.dp))
                         }
                     }
                 }
-                onReplay?.let { ActionMenuItem("编辑重发", Icons.Outlined.Replay, dismiss, onClick = it) }
-                onCopyUrl?.let { ActionMenuItem("复制 URL", Icons.Outlined.Link, dismiss, onClick = it) }
-                onCopyCurl?.let { ActionMenuItem("复制 cURL", Icons.Outlined.Terminal, dismiss, onClick = it) }
+                onReplay?.let { ActionMenuItem("Edit & Replay", Icons.Outlined.Replay, dismiss, onClick = it) }
+                onCopyUrl?.let { ActionMenuItem("Copy URL", Icons.Outlined.Link, dismiss, onClick = it) }
+                onCopyCurl?.let { ActionMenuItem("Copy cURL", Icons.Outlined.Terminal, dismiss, onClick = it) }
                 if ((hasRequestActions || hasMarkActions) && hasDomainActions) HorizontalDivider()
-                onOnlyDomain?.let { ActionMenuItem("只看此域名", Icons.Outlined.FilterAlt, dismiss, onClick = it) }
-                onExcludeDomain?.let { ActionMenuItem("排除此域名", Icons.Outlined.Block, dismiss, onClick = it) }
-                onBlockDomain?.let { ActionMenuItem("拦截屏蔽此域名", Icons.Outlined.GppBad, dismiss, onClick = it) }
+                onOnlyDomain?.let { ActionMenuItem("Only this host", Icons.Outlined.FilterAlt, dismiss, onClick = it) }
+                onExcludeDomain?.let { ActionMenuItem("Exclude this host", Icons.Outlined.Block, dismiss, onClick = it) }
+                onBlockDomain?.let { ActionMenuItem("Block this host", Icons.Outlined.GppBad, dismiss, onClick = it) }
                 if (hasSelectionActions && (hasMarkActions || hasRequestActions || hasDomainActions)) HorizontalDivider()
-                onEnterMultiSelect?.let { ActionMenuItem("多选", Icons.Outlined.CheckBox, dismiss, onClick = it) }
-                onDelete?.let { ActionMenuItem("删除", Icons.Outlined.DeleteOutline, dismiss, onClick = it) }
+                onEnterMultiSelect?.let { ActionMenuItem("Multi-select", Icons.Outlined.CheckBox, dismiss, onClick = it) }
+                onDelete?.let { ActionMenuItem("Delete", Icons.Outlined.DeleteOutline, dismiss, onClick = it) }
             }
         }
     }
@@ -384,12 +384,12 @@ internal fun shortKindLabel(kind: BodyKind?): String? = when (kind) {
     val result = remember(text) { QrCodeEncoder.encode(text) }
     val matrix = result.getOrNull()
     if (matrix == null) {
-        Text(result.exceptionOrNull()?.message ?: "二维码生成失败", modifier,
+        Text(result.exceptionOrNull()?.message ?: "QR code generation failed", modifier,
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
         return
     }
     Surface(modifier = modifier, shape = RoundedCornerShape(8.dp), color = Color.White) {
-        Canvas(Modifier.size(size).semantics { contentDescription = "二维码" }) {
+        Canvas(Modifier.size(size).semantics { contentDescription = "QR code" }) {
             val module = (this.size.minDimension / (matrix.size + 8)).toInt()
             val left = ((this.size.width - module * matrix.size) / 2).toInt()
             val top = ((this.size.height - module * matrix.size) / 2).toInt()
@@ -432,9 +432,9 @@ internal fun shortKindLabel(kind: BodyKind?): String? = when (kind) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("电脑大屏协同", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                Text("Desktop Inspector", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
                 Switch(checked = state.webInspectorRunning, onCheckedChange = { vm.toggleWebInspector() },
-                    modifier = Modifier.semantics { contentDescription = "电脑大屏协同" })
+                    modifier = Modifier.semantics { contentDescription = "Desktop Inspector" })
             }
             if (state.webInspectorRunning) {
                 val port = state.webInspectorPort
@@ -443,16 +443,16 @@ internal fun shortKindLabel(kind: BodyKind?): String? = when (kind) {
                     Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            SmallLabel("访问口令")
+                            SmallLabel("Access token")
                             SelectionContainer {
                                 Text(token, Modifier.horizontalScroll(rememberScrollState()), maxLines = 1,
                                     style = MaterialTheme.typography.headlineMedium.copy(fontFamily = Mono, letterSpacing = 3.sp))
                             }
                         }
-                        val usbAddressLabel = "USB 浏览器地址"
+                        val usbAddressLabel = "USB browser URL"
                         Surface(
                             onClick = { copy(usbAddressLabel, "http://127.0.0.1:$port/?token=$token") },
-                            modifier = Modifier.semantics { contentDescription = "复制 USB 浏览器地址，端口 $port" },
+                            modifier = Modifier.semantics { contentDescription = "Copy USB browser URL, port $port" },
                             color = colors.secondaryContainer, shape = CircleShape,
                         ) {
                             Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
@@ -470,20 +470,20 @@ internal fun shortKindLabel(kind: BodyKind?): String? = when (kind) {
                             Column(Modifier.fillMaxWidth().padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 QrCodeView(lanUrl, size = 164.dp)
-                                SmallLabel("同局域网扫码直连电脑/平板浏览器")
+                                SmallLabel("Scan on the same LAN to open in a desktop or tablet browser")
                             }
-                            InspectorCopyRow("局域网直连", lanUrl, copied == "局域网直连") { copy("局域网直连", lanUrl) }
+                            InspectorCopyRow("LAN URL", lanUrl, copied == "LAN URL") { copy("LAN URL", lanUrl) }
                             HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = colors.outlineVariant.copy(alpha = 0.5f))
                         }
                         val command = "adb forward tcp:$port tcp:$port"
-                        InspectorCopyRow("USB ADB 转发", command, copied == "USB ADB 转发") { copy("USB ADB 转发", command) }
+                        InspectorCopyRow("USB ADB Forward", command, copied == "USB ADB Forward") { copy("USB ADB Forward", command) }
                     }
                 }
             } else {
-                Text("局域网或 USB 连接电脑浏览器查看流量、搜索与导出 HAR",
+                Text("View traffic, search, and export HAR from a desktop browser over LAN or USB",
                     style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
                 FilledTonalButton(onClick = { vm.toggleWebInspector() }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                    Text("开启协同")
+                    Text("Start Inspector")
                 }
             }
         }
@@ -501,7 +501,7 @@ internal fun shortKindLabel(kind: BodyKind?): String? = when (kind) {
         }
         IconButton(onClick = onCopy) {
             Icon(if (copied) Icons.Outlined.Check else Icons.Outlined.ContentCopy,
-                if (copied) "已复制$title" else "复制$title", Modifier.size(20.dp))
+                if (copied) "Copied $title" else "Copy $title", Modifier.size(20.dp))
         }
     }
 }

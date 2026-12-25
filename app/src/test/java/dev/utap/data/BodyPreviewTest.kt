@@ -34,7 +34,7 @@ class BodyPreviewTest {
     @Test fun jsonLinesAndSseAreReadableWithoutMergingMessages() {
         assertTrue(BodyPreview.format(body("{\"n\":1}\n{\"n\":2}","application/x-ndjson"),"").contains("#2"))
         val result=BodyPreview.format(body("id: 1\nevent: update\ndata: {\"ok\":true}\n\ndata: [DONE]\n\n","text/event-stream"),"")
-        assertTrue(result.contains("事件 2"));assertTrue(result.contains("\"ok\": true"));assertTrue(result.contains("[DONE]"))
+        assertTrue(result.contains("Event 2"));assertTrue(result.contains("\"ok\": true"));assertTrue(result.contains("[DONE]"))
     }
     @Test fun xmlFormatsAndRejectsExternalEntities() {
         assertTrue(BodyPreview.xml("<root><item id=\"1\">x</item></root>").contains("\n"))

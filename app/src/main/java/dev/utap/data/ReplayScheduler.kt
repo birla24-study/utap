@@ -22,7 +22,7 @@ data class RepeatConfig(val count: Int = 5, val intervalMs: Long = 1000L,
     val randomJitterMs: Long = 0L, val initialDelayMs: Long = 0L)
 
 enum class ReplayTaskStatus(val label: String) {
-    RUNNING("运行中"), PAUSED("已暂停"), COMPLETED("已完成"), CANCELLED("已取消")
+    RUNNING("Running"), PAUSED("Paused"), COMPLETED("Completed"), CANCELLED("Cancelled")
 }
 
 data class ReplayTaskState(val id: String, val title: String, val request: ReplayRequest, val config: RepeatConfig,
@@ -48,8 +48,8 @@ class ReplayTaskManager(private val scope: CoroutineScope,
     }
 
     fun startTask(title: String, request: ReplayRequest, options: ReplayOptions, config: RepeatConfig): String {
-        require(config.count >= 1) { "重复次数至少为 1" }
-        require(config.intervalMs >= 0 && config.randomJitterMs >= 0 && config.initialDelayMs >= 0) { "延迟不能为负数" }
+        require(config.count >= 1) { "Repeat count must be at least 1" }
+        require(config.intervalMs >= 0 && config.randomJitterMs >= 0 && config.initialDelayMs >= 0) { "Delays cannot be negative" }
         val actual = config.copy(count = config.count.coerceAtMost(1000))
         val id = UUID.randomUUID().toString()
         val paused = MutableStateFlow(false)

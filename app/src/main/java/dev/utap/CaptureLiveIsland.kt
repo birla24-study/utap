@@ -32,8 +32,8 @@ object CaptureLiveIsland {
     }
 
     fun shortChipText(count: Int): String = when {
-        count <= 0 -> "抓包中"
-        count < 1000 -> "${count}条"
+        count <= 0 -> "Live"
+        count < 1000 -> "$count req"
         count < 10_000 -> String.format(Locale.US, "%.1fk", count / 1000.0)
         count < 1_000_000_000 -> "${count / 1000}k"
         else -> "${count / 1_000_000}M"
@@ -42,9 +42,9 @@ object CaptureLiveIsland {
     data class NotificationText(val title: String, val content: String, val chip: String)
 
     fun notificationText(count: Int, totalBytes: Long, targetLabel: String, starting: Boolean): NotificationText {
-        val title = "uTap · ${targetLabel.ifBlank { "网络抓包" }}"
-        if (starting) return NotificationText(title, "正在挂载探针…", "挂载中")
-        return NotificationText(title, "已捕获 $count 条 · ${formatBytes(totalBytes)}", shortChipText(count))
+        val title = "uTap · ${targetLabel.ifBlank { "Network Capture" }}"
+        if (starting) return NotificationText(title, "Attaching probes…", "Starting")
+        return NotificationText(title, "Captured $count req · ${formatBytes(totalBytes)}", shortChipText(count))
     }
 
     private fun ticker(title: String, chipText: String) = "$title · $chipText"
@@ -52,7 +52,7 @@ object CaptureLiveIsland {
     fun buildHyperOsFocusParam(title: String, content: String, chipText: String, targetLabel: String): String {
         val picture = JSONObject().put("type", 1).put("pic", FOCUS_ICON)
         val text = JSONObject()
-            .put("frontTitle", targetLabel.ifBlank { "全部应用" })
+            .put("frontTitle", targetLabel.ifBlank { "All apps" })
             .put("title", chipText)
             .put("content", content)
         val imageText = JSONObject().put("type", 1).put("picInfo", picture).put("textInfo", text)
@@ -118,7 +118,7 @@ object CaptureLiveIsland {
 
         if (Build.VERSION.SDK_INT >= 36 && open(Settings.ACTION_APP_NOTIFICATION_PROMOTION_SETTINGS)) return
         if (!open(Settings.ACTION_APP_NOTIFICATION_SETTINGS)) {
-            Toast.makeText(context, "请在系统设置中打开 uTap 的通知设置", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, "Open uTap notification settings in System Settings", Toast.LENGTH_SHORT).show()
         }
     }
 }

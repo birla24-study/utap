@@ -111,7 +111,7 @@ class DomainBlockManagerTest {
         assertEquals(2, result.blockedIps)
         assertEquals(2, result.dnsRules)
         assertEquals(12345, result.targetUid)
-        assertTrue("1 个域名未解析" in result.summary)
+        assertTrue("1 unresolved" in result.summary)
         assertTrue("--uid-owner 12345" in scripts.single())
         assertFalse("-d 127.0.0.1 -j REJECT" in scripts.single())
     }
@@ -120,7 +120,7 @@ class DomainBlockManagerTest {
         val scripts = mutableListOf<String>()
         val manager = DomainBlockManager({ error("unexpected DNS lookup") }, { scripts.add(it); Result.success("") })
         val result = manager.apply(listOf(rule.copy(enabled = false), rule.copy(domain = "localhost")), 42).getOrThrow()
-        assertEquals(BlockApplyResult(0, 0, 0, 42, "无启用的拦截规则，已清理防火墙链"), result)
+        assertEquals(BlockApplyResult(0, 0, 0, 42, "No enabled block rules; firewall chain cleared"), result)
         manager.clear().getOrThrow()
         assertEquals(List(2) { DomainBlockScriptBuilder.buildClearScript() }, scripts)
         val failure = IllegalStateException("root denied")

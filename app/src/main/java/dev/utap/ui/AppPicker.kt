@@ -53,17 +53,17 @@ fun AppPicker(config: CaptureConfig, onSelect: (String, String) -> Unit, onClose
                 val output=StringBuilder()
                 val reader=Thread {process.inputStream.bufferedReader().useLines { lines -> lines.forEach {if(output.length<1_000_000) output.appendLine(it)} }}.apply {start()}
                 try {
-                    check(process.waitFor(15,TimeUnit.SECONDS)) {"Root 读取应用列表超时"};reader.join(1000)
-                    check(process.exitValue()==0) {"Root 应用列表读取失败"}
+                    check(process.waitFor(15,TimeUnit.SECONDS)) {"Root app list read timed out"};reader.join(1000)
+                    check(process.exitValue()==0) {"Root app list read failed"}
                     val names=output.lineSequence().filter {it.startsWith("package:")}.map {it.substringAfter("package:").substringBefore(' ').trim()}.filter {it.isNotEmpty()}.toList()
-                    check(names.isNotEmpty()) {"系统未返回已安装应用"}
+                    check(names.isNotEmpty()) {"System returned no installed apps"}
                     names.mapNotNull {pkg -> runCatching {pm.getApplicationInfo(pkg,0)}.getOrNull()}
                 } finally {process.destroy()}
             }
             candidates.filter {pm.checkPermission(Manifest.permission.INTERNET,it.packageName)==PackageManager.PERMISSION_GRANTED}
                 .map {a -> InstalledApp(a.packageName,pm.getApplicationLabel(a).toString(),a.flags and ApplicationInfo.FLAG_SYSTEM!=0)}
                 .distinctBy {it.packageName}.sortedWith(compareBy<InstalledApp> {it.system}.thenBy {it.label.lowercase()})
-        } }.onSuccess { apps=it }.onFailure { error=it.message ?: "无法读取应用列表" }
+        } }.onSuccess { apps=it }.onFailure { error=it.message ?: "Unable to read app list" }
     }
     val colors = MaterialTheme.colorScheme
     val filtered = remember(apps, query) {
@@ -81,7 +81,7 @@ fun AppPicker(config: CaptureConfig, onSelect: (String, String) -> Unit, onClose
     ) {
         Column(Modifier.fillMaxWidth().fillMaxHeight(.88f).padding(horizontal = 20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("选择目标应用", style = MaterialTheme.typography.titleLarge)
+                Text("Select target app", style = MaterialTheme.typography.titleLarge)
                 if (apps != null) {
                     Surface(shape = CircleShape, color = colors.secondaryContainer, contentColor = colors.onSecondaryContainer) {
                         Text("${filtered.size}", Modifier.padding(horizontal = 10.dp, vertical = 2.dp),
@@ -90,7 +90,7 @@ fun AppPicker(config: CaptureConfig, onSelect: (String, String) -> Unit, onClose
                 }
             }
             Spacer(Modifier.height(16.dp))
-            PickerSearchField(query, { query = it }, "搜索应用名或包名")
+            PickerSearchField(query, { query = it }, "Search app name or package")
             Spacer(Modifier.height(8.dp))
             LazyColumn(Modifier.fillMaxWidth().weight(1f).selectableGroup(), contentPadding = PaddingValues(bottom = 16.dp)) {
                 item {
@@ -104,7 +104,7 @@ fun AppPicker(config: CaptureConfig, onSelect: (String, String) -> Unit, onClose
                         Box(Modifier.size(38.dp), contentAlignment = Alignment.Center) {
                             Icon(Icons.Outlined.Apps, null, tint = colors.primary)
                         }
-                        Text("全部应用", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+                        Text("All apps", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
                         RadioButton(selected = config.targetPackage.isBlank(), onClick = null)
                     }
                     HorizontalDivider(color = colors.outlineVariant)
@@ -112,7 +112,7 @@ fun AppPicker(config: CaptureConfig, onSelect: (String, String) -> Unit, onClose
                 when {
                     error.isNotBlank() -> item { Text(error, Modifier.padding(vertical = 16.dp), color = colors.error) }
                     apps == null -> item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
-                    filtered.isEmpty() -> item { SmallLabel("未找到匹配的应用", Modifier.padding(vertical = 16.dp)) }
+                    filtered.isEmpty() -> item { SmallLabel("No matching apps found", Modifier.padding(vertical = 16.dp)) }
                 }
                 items(filtered, key = { it.packageName }) { app ->
                     val selected = config.targetPackage == app.packageName
@@ -162,7 +162,7 @@ internal fun PickerSearchField(
                     action()
                     if (query.isNotEmpty()) {
                         IconButton(onClick = { onChange("") }, modifier = Modifier.size(40.dp)) {
-                            Icon(Icons.Outlined.Close, "清空搜索", Modifier.size(18.dp))
+                            Icon(Icons.Outlined.Close, "Clear search", Modifier.size(18.dp))
                         }
                     }
                 }

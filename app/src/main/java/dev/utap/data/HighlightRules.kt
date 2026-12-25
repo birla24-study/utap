@@ -5,7 +5,7 @@ import org.json.JSONObject
 import java.util.regex.PatternSyntaxException
 
 enum class HighlightColor(val label: String) {
-    RED("红色"), AMBER("琥珀"), BLUE("蓝色"), GREEN("绿色"), GRAY("灰色")
+    RED("Red"), AMBER("Amber"), BLUE("Blue"), GREEN("Green"), GRAY("Gray")
 }
 
 internal fun compileSearchRegex(pattern: String, caseSensitive: Boolean): Result<Regex> = try {
