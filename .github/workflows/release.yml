@@ -1,37 +1,60 @@
-name: Release
+name: Build & Release APK
 
 on:
-  push:
-    tags:
-      - "v*"
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag (e.g. v0.5.0)"
-        required: true
+        description: "Release tag (optional; defaults to v<versionName>-build.<run_number>)"
+        required: false
         type: string
+      run_checks:
+        description: "Run unit tests and lint before packaging"
+        required: false
+        default: true
+        type: boolean
+      include_debug:
+        description: "Also build and attach debug APK"
+        required: false
+        default: false
+        type: boolean
+      rebuild_native:
+        description: "Rebuild libapkprobes.so from Go source (otherwise uses committed binary)"
+        required: false
+        default: false
+        type: boolean
+      create_release:
+        description: "Publish GitHub Release with direct APK download"
+        required: false
+        default: true
+        type: boolean
 
 permissions:
   contents: write
 
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
-  release:
+  build-and-release:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
       - name: Resolve release tag
         id: meta
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            TAG="${{ inputs.tag }}"
+          if [ -n "$INPUT_TAG" ]; then
+            TAG="$INPUT_TAG"
           else
-            TAG="${GITHUB_REF_NAME}"
+            VERSION="$(sed -n 's/.*versionName = "\([^"]*\)".*/\1/p' app/build.gradle.kts | head -n 1)"
+            TAG="v${VERSION:-0.0.0}-build.${GITHUB_RUN_NUMBER}"
           fi
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "Resolved tag: ${TAG}"
 
       - name: Set up JDK 21
         uses: actions/setup-java@v4
@@ -40,58 +63,118 @@ jobs:
           java-version: "21"
 
       - name: Set up Go
+        if: ${{ inputs.rebuild_native }}
         uses: actions/setup-go@v5
         with:
           go-version: "1.25"
+          cache: true
           cache-dependency-path: native/apk-uprobes/go.sum
 
+      - name: Cache Go build output
+        if: ${{ inputs.rebuild_native }}
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/go-build
+          key: go-build-${{ runner.os }}-${{ hashFiles('native/apk-uprobes/**') }}
+          restore-keys: |
+            go-build-${{ runner.os }}-
+
       - name: Build arm64 native uprobe adapter
+        if: ${{ inputs.rebuild_native }}
         working-directory: native/apk-uprobes
         run: CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -ldflags='-s -w' -o ../../app/src/main/jniLibs/arm64-v8a/libapkprobes.so .
 
-      - name: Decode optional release keystore
+      - name: Resolve signing keystore
         id: sign
         env:
           KEYSTORE_B64: ${{ secrets.UTAP_KEYSTORE_BASE64 }}
+          SECRET_STORE_PASSWORD: ${{ secrets.UTAP_KEYSTORE_PASSWORD }}
+          SECRET_KEY_ALIAS: ${{ secrets.UTAP_KEY_ALIAS }}
+          SECRET_KEY_PASSWORD: ${{ secrets.UTAP_KEY_PASSWORD }}
         run: |
           if [ -n "$KEYSTORE_B64" ]; then
-            echo "$KEYSTORE_B64" | base64 --decode > "${RUNNER_TEMP}/utap-release.jks"
-            echo "keystore_path=${RUNNER_TEMP}/utap-release.jks" >> "$GITHUB_OUTPUT"
-            echo "mode=custom" >> "$GITHUB_OUTPUT"
+            KEYSTORE_PATH="${RUNNER_TEMP}/utap-release.jks"
+            echo "$KEYSTORE_B64" | base64 --decode > "$KEYSTORE_PATH"
+            echo "keystore_path=${KEYSTORE_PATH}" >> "$GITHUB_OUTPUT"
+            echo "store_password=${SECRET_STORE_PASSWORD}" >> "$GITHUB_OUTPUT"
+            echo "key_alias=${SECRET_KEY_ALIAS}" >> "$GITHUB_OUTPUT"
+            echo "key_password=${SECRET_KEY_PASSWORD}" >> "$GITHUB_OUTPUT"
+            echo "mode=custom-secret" >> "$GITHUB_OUTPUT"
           else
-            echo "keystore_path=" >> "$GITHUB_OUTPUT"
-            echo "mode=debug-fallback" >> "$GITHUB_OUTPUT"
+            echo "keystore_path=${GITHUB_WORKSPACE}/signing/utap-test.jks" >> "$GITHUB_OUTPUT"
+            echo "store_password=utap-test-only" >> "$GITHUB_OUTPUT"
+            echo "key_alias=utap-test" >> "$GITHUB_OUTPUT"
+            echo "key_password=utap-test-only" >> "$GITHUB_OUTPUT"
+            echo "mode=repo-test-keystore" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Set up Gradle
+      - name: Set up Gradle with caching
         uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
+          gradle-home-cache-cleanup: true
+          add-job-summary: on-failure
 
-      - name: Test, lint, and assemble APKs
+      - name: Build, test, and lint
         env:
           UTAP_KEYSTORE_PATH: ${{ steps.sign.outputs.keystore_path }}
-          UTAP_KEYSTORE_PASSWORD: ${{ secrets.UTAP_KEYSTORE_PASSWORD }}
-          UTAP_KEY_ALIAS: ${{ secrets.UTAP_KEY_ALIAS }}
-          UTAP_KEY_PASSWORD: ${{ secrets.UTAP_KEY_PASSWORD }}
-        run: ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleRelease :app:assembleDebug --console=plain
+          UTAP_KEYSTORE_PASSWORD: ${{ steps.sign.outputs.store_password }}
+          UTAP_KEY_ALIAS: ${{ steps.sign.outputs.key_alias }}
+          UTAP_KEY_PASSWORD: ${{ steps.sign.outputs.key_password }}
+          RUN_CHECKS: ${{ inputs.run_checks }}
+          INCLUDE_DEBUG: ${{ inputs.include_debug }}
+        run: |
+          TASKS=":app:assembleRelease"
+          if [ "$RUN_CHECKS" = "true" ]; then
+            TASKS=":app:testDebugUnitTest :app:lintDebug ${TASKS}"
+          fi
+          if [ "$INCLUDE_DEBUG" = "true" ]; then
+            TASKS="${TASKS} :app:assembleDebug"
+          fi
+          echo "Running Gradle tasks: ${TASKS} (signing: ${{ steps.sign.outputs.mode }})"
+          ./gradlew ${TASKS} --build-cache --parallel --console=plain
+
+      - name: Verify APK signature
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          APKSIGNER="$(find "${SDK_ROOT}/build-tools" -name apksigner 2>/dev/null | sort -V | tail -n 1)"
+          if [ -z "$APKSIGNER" ]; then
+            echo "apksigner not found in ${SDK_ROOT}/build-tools; skipping check"
+            exit 0
+          fi
+          "$APKSIGNER" verify --print-certs app/build/outputs/apk/release/app-release.apk
 
       - name: Prepare release artifacts
         run: |
           TAG="${{ steps.meta.outputs.tag }}"
           mkdir -p dist
           cp app/build/outputs/apk/release/app-release.apk "dist/uTap-${TAG}-arm64-release.apk"
-          cp app/build/outputs/apk/debug/app-debug.apk "dist/uTap-${TAG}-arm64-debug.apk"
+          if [ "${{ inputs.include_debug }}" = "true" ]; then
+            cp app/build/outputs/apk/debug/app-debug.apk "dist/uTap-${TAG}-arm64-debug.apk"
+          fi
           (cd dist && sha256sum uTap-*.apk > SHA256SUMS.txt)
           ls -lh dist/
+          cat dist/SHA256SUMS.txt
+
+      - name: Upload workflow artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: utap-${{ steps.meta.outputs.tag }}
+          retention-days: 30
+          path: dist/*
 
       - name: Publish GitHub Release
+        if: ${{ inputs.create_release }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="${{ steps.meta.outputs.tag }}"
+          NOTES="Signed with \`${{ steps.sign.outputs.mode }}\` (commit \`${GITHUB_SHA::7}\`)."
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" dist/* --clobber
           else
             gh release create "$TAG" dist/* \
               --title "uTap ${TAG}" \
+              --notes "$NOTES" \
               --generate-notes
           fi

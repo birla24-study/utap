@@ -17,6 +17,7 @@ docs/evidence/*.json
 *.pem
 *.key
 *.jks
+!signing/utap-test.jks
 *.keystore
 *.p12
 *.pfx
